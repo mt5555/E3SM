@@ -186,16 +186,16 @@ def plot(args, cases):
     print(out)
 
 
-def plot_one(args, cases, j, q):
+def plot_one(args, cases, j, q, linear=False):
     """one initial condition (j: 0 Gaussian, 1 cosine bell) and one quantity (q: 'V' variance or
     'M' mass) against time in revolutions; color = method, solid = split form, circles = conservation form.
-    Variance on a symlog axis; mass, which stays at roundoff, on a linear axis"""
+    Variance on a symlog axis (linear=True: linear axis); mass, which stays at roundoff, on a linear axis"""
     fig, ax = plt.subplots(figsize=(11, 5.4))
     for case in cases:
         r = res(args, case)
         ax.plot(r['t'] / r['T'], (r[q][:, j] - r[q][0, j]) / r[q][0, j], color=COL[color_key(case)],
                 label=label(case, args.ne, args.nu_exp), **line_style(args, cases, case, 1.7 if q == 'V' else 1.0))
-    if q == 'V':
+    if q == 'V' and not linear:
         ax.set_yscale('symlog', linthresh=args.linthresh, linscale=0.5)
     ax.axhline(0, color=MUTED, lw=0.6)
     ax.set_xlim(0, args.nrev)
@@ -207,7 +207,7 @@ def plot_one(args, cases, j, q):
     fig.tight_layout()
     tag = 'gauss' if j == 0 else 'bell'
     out = os.path.join(args.out, f'{"variance" if q == "V" else "mass"}_{tag}_ne{args.ne}-sc{args.sc}'
-                                 f'{vtag(args)}-rev{args.nrev}.png')
+                                 f'{vtag(args)}-rev{args.nrev}{"_linear" if linear else ""}.png')
     fig.savefig(out)
     plt.close(fig)
     print(out)
@@ -244,6 +244,7 @@ def main():
     for j in range(2):
         for q in ('V', 'M'):
             plot_one(args, cases, j, q)
+        plot_one(args, cases, j, 'V', linear=True)
 
 
 if __name__ == '__main__':
