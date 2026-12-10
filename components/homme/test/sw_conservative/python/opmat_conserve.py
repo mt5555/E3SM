@@ -44,7 +44,7 @@ FORM = {0: 'conservation', 2: 'split'}
 ICS = ('Gaussian', 'cosine bell')
 ALL = ['cg-f2-nu0', 'cg-f0-nu0', 'cg-f2-nu1e13', 'cg-f0-nu1e13', 'cg-f2-nu1e15', 'cg-f0-nu1e15',
        'dg0-f2', 'dg0-f0', 'dg1-f2', 'dg1-f0']
-# color = method and dissipation, line style = form (solid split, dashed conservation)
+# color = method and dissipation; split form solid, conservation form with circles
 COL = {'cg-nu0': '#eb6834', 'cg-nu1e13': '#c2185b', 'cg-nu1e14': '#6250d6', 'cg-nu1e15': '#7b3f00',
        'dg0': '#2a78d6', 'dg1': '#2a9d8f'}
 
@@ -59,6 +59,17 @@ def parse(case):
     parts = case.split('-')
     nu30 = float(parts[2][2:]) if len(parts) > 2 else 0.0
     return parts[0], int(parts[1][1:]), nu30
+
+
+def line_style(args, cases, case, lw):
+    """split form: solid line; conservation form: thin line with hollow circles (two per revolution,
+    offset per case so markers of coinciding curves do not overlap), drawn on top"""
+    _, f, _ = parse(case)
+    if f == 2:
+        return dict(ls='-', lw=lw, zorder=2)
+    step = max(1, args.per_rev // 2)
+    off = (cases.index(case) * step // 8) % step
+    return dict(ls='-', lw=0.8, marker='o', ms=4.5, mfc='none', mew=1.1, markevery=(off, step), zorder=3)
 
 
 def color_key(case):
@@ -152,9 +163,8 @@ def plot(args, cases):
     for case in cases:
         r = res(args, case)
         days = r['t'] / 86400.0
-        _, f, _ = parse(case)
-        kw = dict(color=COL[color_key(case)], ls='-' if f == 2 else '--', lw=1.5,
-                  label=label(case, args.ne, args.nu_exp))
+        kw = dict(color=COL[color_key(case)], label=label(case, args.ne, args.nu_exp),
+                  **line_style(args, cases, case, 1.5))
         for j in range(2):
             axs[0, j].plot(days, (r['M'][:, j] - r['M'][0, j]) / r['M'][0, j], **kw)
             axs[1, j].plot(days, (r['V'][:, j] - r['V'][0, j]) / r['V'][0, j], **kw)
@@ -178,14 +188,13 @@ def plot(args, cases):
 
 def plot_one(args, cases, j, q):
     """one initial condition (j: 0 Gaussian, 1 cosine bell) and one quantity (q: 'V' variance or
-    'M' mass) against time in revolutions; color = method, solid = split form, dashed = conservation.
+    'M' mass) against time in revolutions; color = method, solid = split form, circles = conservation form.
     Variance on a symlog axis; mass, which stays at roundoff, on a linear axis"""
-    fig, ax = plt.subplots(figsize=(9, 5.4) if q == 'V' else (11, 5.4))
+    fig, ax = plt.subplots(figsize=(11, 5.4))
     for case in cases:
         r = res(args, case)
-        _, f, _ = parse(case)
         ax.plot(r['t'] / r['T'], (r[q][:, j] - r[q][0, j]) / r[q][0, j], color=COL[color_key(case)],
-                ls='-' if f == 2 else '--', lw=1.7 if q == 'V' else 1.0, label=label(case, args.ne, args.nu_exp))
+                label=label(case, args.ne, args.nu_exp), **line_style(args, cases, case, 1.7 if q == 'V' else 1.0))
     if q == 'V':
         ax.set_yscale('symlog', linthresh=args.linthresh, linscale=0.5)
     ax.axhline(0, color=MUTED, lw=0.6)
@@ -194,10 +203,7 @@ def plot_one(args, cases, j, q):
     ax.set_ylabel(f'({q} - {q}0) / {q}0')
     what = 'tracer variance V = sum m p^2' if q == 'V' else 'mass M = sum m p'
     style_ax(ax, f'swtc1 {ICS[j]}, NE{args.ne}, semi-discrete exp(At): relative change in {what}')
-    if q == 'V':
-        ax.legend(fontsize=7.5, loc='upper left')
-    else:
-        ax.legend(fontsize=7.5, loc='upper left', bbox_to_anchor=(1.01, 1.0))
+    ax.legend(fontsize=7.5, loc='upper left', bbox_to_anchor=(1.01, 1.0))
     fig.tight_layout()
     tag = 'gauss' if j == 0 else 'bell'
     out = os.path.join(args.out, f'{"variance" if q == "V" else "mass"}_{tag}_ne{args.ne}-sc{args.sc}'
