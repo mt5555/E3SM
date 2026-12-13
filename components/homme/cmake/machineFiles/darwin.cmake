@@ -53,6 +53,14 @@ SET (NetCDF_C_PATH "${NCCONFIG_OUTPUT}" CACHE STRING "")
 SET (USE_QUEUING FALSE CACHE BOOL "")
 SET (HOMME_FIND_BLASLAPACK TRUE CACHE BOOL "")
 
+# Settings for the regression tests (make test-execs; make baseline; make check),
+# matching the E3SM homme_integration suite (see pm-cpu.cmake).
+# Use darwin-bfb.cmake for the HOMMEBFB (Fortran vs C++) tests.
+SET (HOMMEXX_BFB_TESTING      FALSE   CACHE BOOL "")
+SET (BUILD_HOMME_PREQX_KOKKOS TRUE    CACHE BOOL "")
+SET (BUILD_HOMME_THETA_KOKKOS TRUE    CACHE BOOL "")
+SET (HOMME_TESTING_PROFILE    "short" CACHE STRING "")
+
 # see ../../README.cmake for options regarding cprnc
 # For non-CIME supported systems, assume cprnc is already built:
 #SET (CPRNC_DIR /usr/local/bin CACHE FILEPATH "")
