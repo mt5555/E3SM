@@ -535,7 +535,8 @@ struct PpmVertRemap : public VertRemapAlg {
         // domain that is larger.
         // The interval search in compute_integral_bounds relies on this
         // bound to stay in range, so check it in release builds too.
-        // (A NaN total passes, so the caller's bad-column check sees it.)
+        // (A NaN total does not trigger this; with NaNs the search below stops
+        // at once, so there is no out-of-bounds risk, and NaN handling is unchanged.)
         if (fabs(m_pio(kv.ie, igp, jgp, NUM_PHYSICAL_LEV) -
                  m_pin(kv.ie, igp, jgp, NUM_PHYSICAL_LEV)) >= 1.0) {
           Kokkos::abort("Error! PpmVertRemap: source and target column "
