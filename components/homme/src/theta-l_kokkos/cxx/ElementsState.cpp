@@ -447,10 +447,11 @@ void check_print_abort_on_bad_elems (const std::string& label, const int tlvl,
         int k_bad = -1;
         bool v = true, d = true, p = true;
         for (int k = 0; k < nplev; ++k) {
-          v = std::isnan(vtheta_dp(ie,tlvl,gi,gj,k)) || vtheta_dp(ie,tlvl,gi,gj,k) < 0;
+          // Same tests as EquationOfState::compute_pnh_and_exner's input check.
+          v = std::isnan(vtheta_dp(ie,tlvl,gi,gj,k)) || vtheta_dp(ie,tlvl,gi,gj,k) <= 0;
           d = std::isnan(dp3d(ie,tlvl,gi,gj,k)) || dp3d(ie,tlvl,gi,gj,k) < 0;
           p = (std::isnan(phinh_i(ie,tlvl,gi,gj,k)) || std::isnan(phinh_i(ie,tlvl,gi,gj,k+1)) ||
-               phinh_i(ie,tlvl,gi,gj,k) < phinh_i(ie,tlvl,gi,gj,k+1));
+               phinh_i(ie,tlvl,gi,gj,k) <= phinh_i(ie,tlvl,gi,gj,k+1));
           if (v || d || p) {
             k_bad = k;
             break;
