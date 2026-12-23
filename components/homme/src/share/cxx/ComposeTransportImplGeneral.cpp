@@ -35,7 +35,8 @@ ComposeTransportImpl::ComposeTransportImpl (const int num_elems)
   : m_tp_ne(1,1,1), m_tp_ne_qsize(1,1,1), m_tp_ne_hv_q(1,1,1), // throwaway settings
     m_tu_ne(m_tp_ne), m_tu_ne_qsize(m_tp_ne_qsize), m_tu_ne_hv_q(m_tp_ne_hv_q)
 {
-  nslot = calc_nslot(m_geometry.num_elems());
+  // m_geometry is not set until setup(), so use the input num_elems.
+  nslot = calc_nslot(num_elems);
 }
 
 void ComposeTransportImpl::setup () {
@@ -139,6 +140,8 @@ int ComposeTransportImpl::requested_buffer_size () const {
 }
 
 void ComposeTransportImpl::init_buffers (const FunctorsBuffersManager& fbm) {
+  Errors::runtime_check(fbm.allocated_size() >= requested_buffer_size(),
+                        "Error! Buffers size not sufficient.\n");
   Scalar* mem = reinterpret_cast<Scalar*>(fbm.get_memory());
   for (int i = 0; i < m_data.n_buf1; ++i) {
     m_data.buf1o[i] = Buf1o(mem, nslot);
