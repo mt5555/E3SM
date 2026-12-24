@@ -28,7 +28,7 @@ IOPForcing::create_requests()
 
   constexpr int pack_size = Pack::n;
 
-  add_field<Required>("ps", scalar2d, Pa, grid_name);
+  add_field<Required>("pseudo_density", scalar3d_mid, Pa, grid_name, pack_size);
 
   add_field<Updated>("horiz_winds", vector3d_mid, m / s, grid_name, pack_size);
   add_field<Updated>("T_mid", scalar3d_mid, K, grid_name, pack_size);
@@ -81,7 +81,7 @@ size_t IOPForcing::requested_buffer_size_in_bytes() const
 
   // Number of bytes needed by the WorkspaceManager passed to shoc_main
   const int nlevi_packs  = ekat::npack<Pack>(m_num_levs+1);
-  const auto policy      = TPF::get_default_team_policy(m_num_cols, nlevi_packs);
+  const auto policy      = TPF::get_thread_range_parallel_scan_team_policy(m_num_cols, nlevi_packs);
   const size_t wsm_bytes = WorkspaceMgr::get_total_bytes_needed(nlevi_packs, 8, policy);
 
   return wsm_bytes;
@@ -100,7 +100,7 @@ void IOPForcing::init_buffers(const ATMBufferManager &buffer_manager)
   // WSM data
   m_buffer.wsm_data = mem;
 
-  const auto policy       = TPF::get_default_team_policy(m_num_cols, nlevi_packs);
+  const auto policy       = TPF::get_thread_range_parallel_scan_team_policy(m_num_cols, nlevi_packs);
   const size_t wsm_npacks = WorkspaceMgr::get_total_bytes_needed(nlevi_packs, 8, policy)/sizeof(Pack);
   mem += wsm_npacks;
 
@@ -138,7 +138,7 @@ void IOPForcing::initialize_impl (const RunType run_type)
 
   // Setup WSM for internal local variables
   const auto nlevi_packs = ekat::npack<Pack>(m_num_levs+1);
-  const auto policy = TPF::get_default_team_policy(m_num_cols, nlevi_packs);
+  const auto policy = TPF::get_thread_range_parallel_scan_team_policy(m_num_cols, nlevi_packs);
   m_workspace_mgr.setup(m_buffer.wsm_data, nlevi_packs, 8, policy);
 
   // Compute field for horizontal contraction weights (1/num_global_dofs)
@@ -270,11 +270,12 @@ void IOPForcing::run_impl (const double dt)
   const Real ps0 = C::P0.value;
   const auto hyam = m_grid->get_geometry_data("hyam").get_view<const Real*>();
   const auto hybm = m_grid->get_geometry_data("hybm").get_view<const Real*>();
-  const auto hyai = m_grid->get_geometry_data("hyai").get_view<const Real*>();
-  const auto hybi = m_grid->get_geometry_data("hybi").get_view<const Real*>();
+  const auto hyai = m_grid->get_geometry_data("hyai").get_view<const Real*,Host>();
+  // Pressure at the model top, as in the dynamics interface
+  const Real p_top = ps0*hyai(0);
 
   // Get FM fields
-  const auto ps = get_field_in("ps").get_view<const Real*>();
+  const auto pseudo_density = get_field_in("pseudo_density").get_view<const Pack**>();
   const auto horiz_winds = get_field_out("horiz_winds").get_view<Pack***>();
   const auto T_mid = get_field_out("T_mid").get_view<Pack**>();
   const auto qv = get_field_out("qv").get_view<Pack**>();
@@ -322,7 +323,7 @@ void IOPForcing::run_impl (const double dt)
   }
 
   // Team policy and workspace manager for eamxx
-  const auto policy_iop = TPF::get_default_team_policy(m_num_cols, nlev_packs);
+  const auto policy_iop = TPF::get_thread_range_parallel_scan_team_policy(m_num_cols, nlev_packs);
 
   // Reset internal WSM variables.
   m_workspace_mgr.reset_internals();
@@ -339,35 +340,28 @@ void IOPForcing::run_impl (const double dt)
   Kokkos::parallel_for("apply_iop_forcing", policy_iop, KOKKOS_LAMBDA (const MemberType& team) {
     const int icol  =  team.league_rank();
 
-    auto ps_i = ps(icol);
     auto u_i = Kokkos::subview(horiz_winds, icol, 0, Kokkos::ALL());
     auto v_i = Kokkos::subview(horiz_winds, icol, 1, Kokkos::ALL());
+    auto dp_i = ekat::subview(pseudo_density, icol);
     auto T_mid_i = ekat::subview(T_mid, icol);
     auto qv_i = ekat::subview(qv, icol);
     auto Q_i = Kokkos::subview(Q, icol, Kokkos::ALL(), Kokkos::ALL());
 
     auto ws = wsm.get_workspace(team);
-    uview_1d<Pack> ref_p_mid, ref_p_int, ref_p_del;
-    ws.take_many_contiguous_unsafe<3>({"ref_p_mid", "ref_p_int", "ref_p_del"},
-                                      {&ref_p_mid,  &ref_p_int,  &ref_p_del});
-
-    // Compute reference pressures and layer thickness.
-    // TODO: Allow geometry data to allocate packsize
-    auto s_ref_p_mid = ekat::scalarize(ref_p_mid);
-    auto s_ref_p_int = ekat::scalarize(ref_p_int);
-    Kokkos::parallel_for(Kokkos::TeamVectorRange(team, num_levs+1), [&](const int& k) {
-      s_ref_p_int(k) = hyai(k)*ps0 + hybi(k)*ps_i;
-      if (k < num_levs) {
-        s_ref_p_mid(k) = hyam(k)*ps0 + hybm(k)*ps_i;
-      }
-    });
-    team.team_barrier();
-    ColOps::compute_midpoint_delta(team, num_levs, ref_p_int, ref_p_del);
-    team.team_barrier();
 
     if (iop_dosubsidence) {
-    // Compute subsidence due to large-scale forcing
-      advance_iop_subsidence(team, num_levs, dt, ref_p_mid, omega, ws, u_i, v_i, T_mid_i, Q_i, subs_interp);
+      // Hydrostatic pressure, which is the mass coordinate the large-scale omega advects in
+      uview_1d<Pack> pi_mid, pi_int;
+      ws.take_many_contiguous_unsafe<2>({"pi_mid", "pi_int"}, {&pi_mid, &pi_int});
+      PF::calculate_pi_int(team, num_levs, dp_i, p_top, pi_int);
+      team.team_barrier();
+      ColOps::compute_midpoint_values(team, num_levs, pi_int, pi_mid);
+      team.team_barrier();
+
+      // Compute subsidence due to large-scale forcing
+      advance_iop_subsidence(team, num_levs, dt, pi_mid, omega, ws, u_i, v_i, T_mid_i, Q_i, subs_interp);
+
+      ws.release_many_contiguous<2>({&pi_mid, &pi_int});
     }
 
     // Update T and qv according to large scale forcing as specified in IOP file.
@@ -377,9 +371,6 @@ void IOPForcing::run_impl (const double dt)
       // Apply coriolis forcing to u and v winds
       iop_apply_coriolis(team, num_levs, dt, target_lat, u_ls, v_ls, u_i, v_i);
     }
-
-    // Release WS views
-    ws.release_many_contiguous<3>({&ref_p_mid, &ref_p_int, &ref_p_del});
   });
 
   // Nudge the domain based on the domain mean

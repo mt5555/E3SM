@@ -6,6 +6,7 @@
 #include "share/util/eamxx_column_ops.hpp"
 
 #include "share/physics/physics_constants.hpp"
+#include "share/physics/eamxx_common_physics_functions.hpp"
 
 #include <ekat_parameter_list.hpp>
 #include <ekat_workspace.hpp>
@@ -47,6 +48,7 @@ class IOPForcing : public scream::AtmosphereProcess
   using uview_2d = ekat::Unmanaged<view_2d<T>>;
 
   using ColOps = ColumnOps<DefaultDevice, Real>;
+  using PF = PhysicsFunctions<DefaultDevice>;
   using C      = physics::Constants<Real>;
 
 
