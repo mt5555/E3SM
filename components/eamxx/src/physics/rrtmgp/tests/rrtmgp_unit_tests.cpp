@@ -64,8 +64,8 @@ TEST_CASE("rrtmgp_test_heating_k") {
   using physconst = scream::physics::Constants<double>;
   auto g = physconst::gravit.value; //9.81;
   auto cp_air = physconst::Cpair.value; //1005.0;
-  auto pdel = chc(dp)(0,0);
-  auto heating_ref = 1.0 * g / (cp_air * pdel);
+  auto pseudo_density = chc(dp)(0,0);
+  auto heating_ref = 1.0 * g / (cp_air * pseudo_density);
   scream::rrtmgp::compute_heating_rate(flux_up, flux_dn, dp, heating);
   REQUIRE(chc(heating)(0,0) == heating_ref);
 
@@ -77,7 +77,7 @@ TEST_CASE("rrtmgp_test_heating_k") {
     flux_dn(0,0) = 1.0;
     flux_dn(0,1) = 1.0;
   });
-  heating_ref = -1.0 * g / (cp_air * pdel);
+  heating_ref = -1.0 * g / (cp_air * pseudo_density);
   scream::rrtmgp::compute_heating_rate(flux_up, flux_dn, dp, heating);
   REQUIRE(chc(heating)(0,0) == heating_ref);
 

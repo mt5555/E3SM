@@ -811,7 +811,7 @@ void set_min_background_mmr(const Team &team, const AerosolState &dry_aero,
 
 // Computes the reciprocal of pseudo density for a column
 inline void compute_recipical_pseudo_density(
-    mam4::ThreadTeamPolicy team_policy, const_view_2d pdel, const int nlev,
+    mam4::ThreadTeamPolicy team_policy, const_view_2d pseudo_density, const int nlev,
     // output
     view_2d rpdel) {
   Kokkos::parallel_for(
@@ -819,9 +819,9 @@ inline void compute_recipical_pseudo_density(
         const int icol = team.league_rank();
         Kokkos::parallel_for(
             Kokkos::TeamVectorRange(team, 0, nlev), [&](int kk) {
-              EKAT_KERNEL_ASSERT_MSG(0 < pdel(icol, kk),
-                                     "Error: pdel should be > 0.\n");
-              rpdel(icol, kk) = 1 / pdel(icol, kk);
+              EKAT_KERNEL_ASSERT_MSG(0 < pseudo_density(icol, kk),
+                                     "Error: pseudo_density should be > 0.\n");
+              rpdel(icol, kk) = 1 / pseudo_density(icol, kk);
             });
       });
 }

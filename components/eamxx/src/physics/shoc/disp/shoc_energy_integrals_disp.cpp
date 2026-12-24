@@ -12,7 +12,7 @@ void Functions<Real,DefaultDevice>
   const Int&                   shcol,
   const Int&                   nlev,
   const view_2d<const Pack>& host_dse,
-  const view_2d<const Pack>& pdel,
+  const view_2d<const Pack>& pseudo_density,
   const view_2d<const Pack>& rtm,
   const view_2d<const Pack>& rcm,
   const uview_2d<const Pack>& u_wind,
@@ -32,7 +32,7 @@ void Functions<Real,DefaultDevice>
 
     shoc_energy_integrals(team, nlev,
                           ekat::subview(host_dse, i),
-                          ekat::subview(pdel, i),
+                          ekat::subview(pseudo_density, i),
                           ekat::subview(rtm, i),
                           ekat::subview(rcm, i),
                           ekat::subview(u_wind, i),

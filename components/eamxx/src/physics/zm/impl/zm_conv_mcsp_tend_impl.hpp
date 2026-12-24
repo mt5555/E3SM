@@ -24,7 +24,7 @@ void Functions<S,D>::zm_conv_mcsp_tend(
   const Int& cldtop_klev, // cloud top level index (sentinel -1 when inactive)
   const uview_1d<const Real>& state_pmid, // physics state mid-point pressure
   const uview_1d<const Real>& state_pint, // physics state interface pressure
-  const uview_1d<const Real>& state_pdel, // physics state pressure thickness
+  const uview_1d<const Real>& state_pseudo_density, // physics state pressure thickness
   const uview_1d<const Real>& state_s, // physics state dry energy
   const uview_1d<const Real>& state_q, // physics state specific humidity
   const uview_1d<const Real>& state_u, // physics state u momentum
@@ -71,7 +71,7 @@ void Functions<S,D>::zm_conv_mcsp_tend(
 
   Real zm_avg_tend_s = 0;     // mass weighted column average DSE tendency from ZM
   Real zm_avg_tend_q = 0;     // mass weighted column average qv tendency from ZM
-  Real pdel_sum = 0;          // column integrated pressure thickness
+  Real pseudo_density_sum = 0; // column integrated pressure thickness
   Real mcsp_avg_tend_s = 0;   // mass weighted column average MCSP tendency of DSE
   Real mcsp_avg_tend_q = 0;   // mass weighted column average MCSP tendency of qv
   Real mcsp_avg_tend_k = 0;   // mass weighted column average MCSP tendency of kinetic energy
@@ -126,17 +126,17 @@ void Functions<S,D>::zm_conv_mcsp_tend(
   if (cldtop_klev >= 0) {
     // integrate pressure and ZM tendencies over column using parallel reduction
     Kokkos::parallel_reduce(Kokkos::TeamVectorRange(team, cldtop_klev, pver),
-      [&] (const Int& k, Real& tend_s_sum, Real& tend_q_sum, Real& pdel_tot) {
-        tend_s_sum += ptend_zm_s(k) * state_pdel(k);
-        tend_q_sum += ptend_zm_q(k) * state_pdel(k);
-        pdel_tot += state_pdel(k);
+      [&] (const Int& k, Real& tend_s_sum, Real& tend_q_sum, Real& pseudo_density_tot) {
+        tend_s_sum += ptend_zm_s(k) * state_pseudo_density(k);
+        tend_q_sum += ptend_zm_q(k) * state_pseudo_density(k);
+        pseudo_density_tot += state_pseudo_density(k);
       },
-      zm_avg_tend_s, zm_avg_tend_q, pdel_sum);
+      zm_avg_tend_s, zm_avg_tend_q, pseudo_density_sum);
     team.team_barrier();
 
     // normalize integrated ZM tendencies by total mass
-    zm_avg_tend_s /= pdel_sum;
-    zm_avg_tend_q /= pdel_sum;
+    zm_avg_tend_s /= pseudo_density_sum;
+    zm_avg_tend_q /= pseudo_density_sum;
     // calculate diagnostic zm_depth
     zm_depth = state_pint(pver) - state_pmid(cldtop_klev);
   }
@@ -192,14 +192,14 @@ void Functions<S,D>::zm_conv_mcsp_tend(
             if (do_mcsp_q) mcsp_tend_q(k) = zm_avg_tend_q * mcsp_tend_q(k);
 
             // integrate the DSE/qv tendencies for energy/mass fixer
-            if (do_mcsp_t) avg_s += mcsp_tend_s(k) * state_pdel(k) / pdel_sum;
-            if (do_mcsp_q) avg_q += mcsp_tend_q(k) * state_pdel(k) / pdel_sum;
+            if (do_mcsp_t) avg_s += mcsp_tend_s(k) * state_pseudo_density(k) / pseudo_density_sum;
+            if (do_mcsp_q) avg_q += mcsp_tend_q(k) * state_pseudo_density(k) / pseudo_density_sum;
 
             // integrate the change in kinetic energy (KE) for energy fixer
             if (do_mcsp_mom) {
               const Real tend_k = (2 * mcsp_tend_u(k) * ztodt * state_u(k) + mcsp_tend_u(k) * mcsp_tend_u(k) * ztodt * ztodt
                                   +2 * mcsp_tend_v(k) * ztodt * state_v(k) + mcsp_tend_v(k) * mcsp_tend_v(k) * ztodt * ztodt) / 2 / ztodt;
-              avg_k += tend_k * state_pdel(k) / pdel_sum;
+              avg_k += tend_k * state_pseudo_density(k) / pseudo_density_sum;
             }
           },
           mcsp_avg_tend_s, mcsp_avg_tend_q, mcsp_avg_tend_k);

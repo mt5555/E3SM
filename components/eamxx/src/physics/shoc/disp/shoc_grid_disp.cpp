@@ -14,7 +14,7 @@ void Functions<Real,DefaultDevice>
   const Int&                  nlevi,
   const view_2d<const Pack>& zt_grid,
   const view_2d<const Pack>& zi_grid,
-  const view_2d<const Pack>& pdel,
+  const view_2d<const Pack>& pseudo_density,
   const view_2d<Pack>&       dz_zt,
   const view_2d<Pack>&       dz_zi,
   const view_2d<Pack>&       rho_zt)
@@ -30,7 +30,7 @@ void Functions<Real,DefaultDevice>
     shoc_grid(team, nlev, nlevi,
               ekat::subview(zt_grid, i),
               ekat::subview(zi_grid, i),
-              ekat::subview(pdel, i),
+              ekat::subview(pseudo_density, i),
               ekat::subview(dz_zt, i),
               ekat::subview(dz_zi, i),
               ekat::subview(rho_zt, i));

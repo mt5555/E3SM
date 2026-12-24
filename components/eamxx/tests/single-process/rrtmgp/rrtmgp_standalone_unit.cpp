@@ -231,7 +231,7 @@ TEST_CASE("rrtmgp_scream_standalone_k", "") {
   auto d_pmid = field_mgr.get_field("p_mid").get_view<Real**>();
   auto d_tmid = field_mgr.get_field("T_mid").get_view<Real**>();
   auto d_pint = field_mgr.get_field("p_int").get_view<Real**>();
-  auto d_pdel = field_mgr.get_field("pseudo_density").get_view<Real**>();
+  auto d_pseudo_density = field_mgr.get_field("pseudo_density").get_view<Real**>();
   auto d_sfc_alb_dir_vis = field_mgr.get_field("sfc_alb_dir_vis").get_view<Real*>();
   auto d_sfc_alb_dir_nir = field_mgr.get_field("sfc_alb_dir_nir").get_view<Real*>();
   auto d_sfc_alb_dif_vis = field_mgr.get_field("sfc_alb_dif_vis").get_view<Real*>();
@@ -274,7 +274,7 @@ TEST_CASE("rrtmgp_scream_standalone_k", "") {
       Kokkos::parallel_for(Kokkos::TeamVectorRange(team, nlay), [&] (const int& k) {
         d_pmid(i,k) = p_lay(i,k);
         d_tmid(i,k) = t_lay(i,k);
-        d_pdel(i,k) = p_del(i,k);
+        d_pseudo_density(i,k) = p_del(i,k);
         d_qc(i,k)   = qc(i,k);
         d_nc(i,k)   = nc(i,k);
         d_qi(i,k)   = qi(i,k);

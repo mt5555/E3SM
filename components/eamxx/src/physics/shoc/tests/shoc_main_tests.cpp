@@ -103,14 +103,14 @@ struct UnitWrap::UnitTest<D>::TestShocMain : public UnitWrap::UnitTest<D>::Base 
     Real tracer_in[shcol][nlev][num_qtracers];
 
     // First compute variables related to height
-    Real pres[nlev], zt_grid[nlev], pdel[nlev];
+    Real pres[nlev], zt_grid[nlev], pseudo_density[nlev];
     for(Int n = 0; n < nlev; ++n) {
       // height on the midpoint grid
       zt_grid[n] = 0.5*(zi_grid[n]+zi_grid[n+1]);
       // pressure on the midpoint grid
       pres[n] = 0.5*(presi[n]+presi[n+1]);
       // pressure thickness
-      pdel[n] = presi[n+1] - presi[n];
+      pseudo_density[n] = presi[n+1] - presi[n];
     }
 
     // Compute variables related to temperature
@@ -186,7 +186,7 @@ struct UnitWrap::UnitTest<D>::TestShocMain : public UnitWrap::UnitTest<D>::Base 
 
         SDS.zt_grid[offset] = zt_grid[n];
         SDS.pres[offset] = pres[n];
-        SDS.pdel[offset] = pdel[n];
+        SDS.pseudo_density[offset] = pseudo_density[n];
         SDS.thv[offset] = thv[n];
         SDS.w_field[offset] = w_field[n];
         SDS.inv_exner[offset] = inv_exner[n];

@@ -99,7 +99,7 @@ void Functions<S,D>::shoc_main_internal(
   const uview_1d<const Pack>& zi_grid,
   const uview_1d<const Pack>& pres,
   const uview_1d<const Pack>& presi,
-  const uview_1d<const Pack>& pdel,
+  const uview_1d<const Pack>& pseudo_density,
   const uview_1d<const Pack>& thv,
   const uview_1d<const Pack>& w_field,
   const Scalar&                wthl_sfc,
@@ -174,7 +174,7 @@ void Functions<S,D>::shoc_main_internal(
   // for the computation of total energy before SHOC is called.  This is for an
   // effort to conserve energy since liquid water potential temperature (which SHOC
   // conserves) and static energy (which E3SM conserves) are not exactly equal.
-  shoc_energy_integrals(team,nlev,host_dse,pdel,qw,shoc_ql,u_wind,v_wind, // Input
+  shoc_energy_integrals(team,nlev,host_dse,pseudo_density,qw,shoc_ql,u_wind,v_wind, // Input
                         se_b,ke_b,wv_b,wl_b);                             // Output
 
   for (Int t=0; t<nadv; ++t) {
@@ -187,7 +187,7 @@ void Functions<S,D>::shoc_main_internal(
     // vertical derivatives in SHOC, also
     // define air density (rho_zt)
     shoc_grid(team,nlev,nlevi,      // Input
-              zt_grid,zi_grid,pdel, // Input
+              zt_grid,zi_grid,pseudo_density, // Input
               dz_zt,dz_zi,rho_zt);  // Output
 
     // Compute the planetary boundary layer height, which is an
@@ -298,7 +298,7 @@ void Functions<S,D>::shoc_main_internal(
                   host_dse);                // Output
 
   team.team_barrier();
-  shoc_energy_integrals(team,nlev,host_dse,pdel,  // Input
+  shoc_energy_integrals(team,nlev,host_dse,pseudo_density,  // Input
                         qw,shoc_ql,u_wind,v_wind, // Input
                         se_a,ke_a,wv_a,wl_a);     // Output
 
@@ -372,7 +372,7 @@ void Functions<S,D>::shoc_main_internal(
   const view_2d<const Pack>& zi_grid,
   const view_2d<const Pack>& pres,
   const view_2d<const Pack>& presi,
-  const view_2d<const Pack>& pdel,
+  const view_2d<const Pack>& pseudo_density,
   const view_2d<const Pack>& thv,
   const view_2d<const Pack>& w_field,
   const view_1d<const Scalar>& wthl_sfc,
@@ -452,7 +452,7 @@ void Functions<S,D>::shoc_main_internal(
   // for the computation of total energy before SHOC is called.  This is for an
   // effort to conserve energy since liquid water potential temperature (which SHOC
   // conserves) and static energy (which E3SM conserves) are not exactly equal.
-  shoc_energy_integrals_disp(shcol,nlev,host_dse,pdel,qw,shoc_ql,u_wind,v_wind,
+  shoc_energy_integrals_disp(shcol,nlev,host_dse,pseudo_density,qw,shoc_ql,u_wind,v_wind,
                              se_b, ke_b, wv_b, wl_b); // Input
 
   for (Int t=0; t<nadv; ++t) {
@@ -465,7 +465,7 @@ void Functions<S,D>::shoc_main_internal(
     // vertical derivatives in SHOC, also
     // define air density (rho_zt)
     shoc_grid_disp(shcol,nlev,nlevi,      // Input
-                   zt_grid,zi_grid,pdel, // Input
+                   zt_grid,zi_grid,pseudo_density, // Input
                    dz_zt,dz_zi,rho_zt);  // Output
 
     // Compute the planetary boundary layer height, which is an
@@ -572,7 +572,7 @@ void Functions<S,D>::shoc_main_internal(
                        inv_exner,zt_grid,phis,   // Input
                        host_dse);                // Output
 
-  shoc_energy_integrals_disp(shcol,nlev,host_dse,pdel,  // Input
+  shoc_energy_integrals_disp(shcol,nlev,host_dse,pseudo_density,  // Input
                         qw,shoc_ql,u_wind,v_wind, // Input
                         se_a,ke_a,wv_a,wl_a);     // Output
 
@@ -679,7 +679,7 @@ Int Functions<S,D>::shoc_main(
     const auto zi_grid_s      = ekat::subview(shoc_input.zi_grid, i);
     const auto pres_s         = ekat::subview(shoc_input.pres, i);
     const auto presi_s        = ekat::subview(shoc_input.presi, i);
-    const auto pdel_s         = ekat::subview(shoc_input.pdel, i);
+    const auto pseudo_density_s = ekat::subview(shoc_input.pseudo_density, i);
     const auto thv_s          = ekat::subview(shoc_input.thv, i);
     const auto w_field_s      = ekat::subview(shoc_input.w_field, i);
     const auto wtracer_sfc_s  = ekat::subview(shoc_input.wtracer_sfc, i);
@@ -729,7 +729,7 @@ Int Functions<S,D>::shoc_main(
                        c_diag_3rd_mom, Ckh, Ckm, Ck_sh, shoc_1p5tke,          // Runtime options
                        do_3d_turb, extra_diags,                               // Runtime options
                        dx_s, dy_s, zt_grid_s, zi_grid_s,                      // Input
-                       pres_s, presi_s, pdel_s, thv_s, w_field_s,             // Input
+                       pres_s, presi_s, pseudo_density_s, thv_s, w_field_s,             // Input
                        wthl_sfc_s, wqw_sfc_s, uw_sfc_s, vw_sfc_s,             // Input
                        wtracer_sfc_s, inv_exner_s, phis_s,                    // Input
                        shear_strain3d_components_s, shear_strain3d_s,         // Input/Output
@@ -758,7 +758,7 @@ Int Functions<S,D>::shoc_main(
     thl2tune, qw2tune, qwthl2tune, w2tune, length_fac,     // Runtime options
     c_diag_3rd_mom, Ckh, Ckm, Ck_sh, shoc_1p5tke, do_3d_turb, extra_diags, // Runtime options
     shoc_input.dx, shoc_input.dy, shoc_input.zt_grid, shoc_input.zi_grid, // Input
-    shoc_input.pres, shoc_input.presi, shoc_input.pdel, shoc_input.thv, shoc_input.w_field, // Input
+    shoc_input.pres, shoc_input.presi, shoc_input.pseudo_density, shoc_input.thv, shoc_input.w_field, // Input
     shoc_input.wthl_sfc, shoc_input.wqw_sfc, shoc_input.uw_sfc, shoc_input.vw_sfc, // Input
     shoc_input.wtracer_sfc, shoc_input.inv_exner, shoc_input.phis,
     shoc_input.shear_strain3d_components, shoc_input.shear_strain3d, // Input/Output

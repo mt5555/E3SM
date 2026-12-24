@@ -101,7 +101,7 @@ template <typename ScalarT, typename DeviceT> struct Functions {
     // pressure levels on interface grid [Pa]
     view_2d<const Pack> presi;
     // Differences in pressure levels [Pa]
-    view_2d<const Pack> pdel;
+    view_2d<const Pack> pseudo_density;
     // virtual potential temperature [K]
     view_2d<const Pack> thv;
     // large scale vertical velocity [m/s]
@@ -316,14 +316,14 @@ template <typename ScalarT, typename DeviceT> struct Functions {
   KOKKOS_FUNCTION
   static void
   shoc_energy_integrals(const MemberType &team, const Int &nlev,
-                        const uview_1d<const Pack> &host_dse, const uview_1d<const Pack> &pdel,
+                        const uview_1d<const Pack> &host_dse, const uview_1d<const Pack> &pseudo_density,
                         const uview_1d<const Pack> &rtm, const uview_1d<const Pack> &rcm,
                         const uview_1d<const Pack> &u_wind, const uview_1d<const Pack> &v_wind,
                         Scalar &se_int, Scalar &ke_int, Scalar &wv_int, Scalar &wl_int);
 #ifdef SCREAM_SHOC_SMALL_KERNELS
   static void
   shoc_energy_integrals_disp(const Int &shcol, const Int &nlev,
-                             const view_2d<const Pack> &host_dse, const view_2d<const Pack> &pdel,
+                             const view_2d<const Pack> &host_dse, const view_2d<const Pack> &pseudo_density,
                              const view_2d<const Pack> &rtm, const view_2d<const Pack> &rcm,
                              const uview_2d<const Pack> &u_wind,
                              const uview_2d<const Pack> &v_wind, const view_1d<Scalar> &se_b_slot,
@@ -744,7 +744,7 @@ template <typename ScalarT, typename DeviceT> struct Functions {
       // Input Variables
       const Scalar &host_dx, const Scalar &host_dy, const uview_1d<const Pack> &zt_grid,
       const uview_1d<const Pack> &zi_grid, const uview_1d<const Pack> &pres,
-      const uview_1d<const Pack> &presi, const uview_1d<const Pack> &pdel,
+      const uview_1d<const Pack> &presi, const uview_1d<const Pack> &pseudo_density,
       const uview_1d<const Pack> &thv, const uview_1d<const Pack> &w_field,
       const Scalar &wthl_sfc, const Scalar &wqw_sfc, const Scalar &uw_sfc, const Scalar &vw_sfc,
       const uview_1d<const Pack> &wtracer_sfc, const uview_1d<const Pack> &inv_exner,
@@ -792,7 +792,7 @@ template <typename ScalarT, typename DeviceT> struct Functions {
       const view_1d<const Scalar> &host_dx, const view_1d<const Scalar> &host_dy,
       const view_2d<const Pack> &zt_grid, const view_2d<const Pack> &zi_grid,
       const view_2d<const Pack> &pres, const view_2d<const Pack> &presi,
-      const view_2d<const Pack> &pdel, const view_2d<const Pack> &thv,
+      const view_2d<const Pack> &pseudo_density, const view_2d<const Pack> &thv,
       const view_2d<const Pack> &w_field, const view_1d<const Scalar> &wthl_sfc,
       const view_1d<const Scalar> &wqw_sfc, const view_1d<const Scalar> &uw_sfc,
       const view_1d<const Scalar> &vw_sfc, const view_2d<const Pack> &wtracer_sfc,
@@ -899,12 +899,12 @@ template <typename ScalarT, typename DeviceT> struct Functions {
   KOKKOS_FUNCTION
   static void shoc_grid(const MemberType &team, const Int &nlev, const Int &nlevi,
                         const uview_1d<const Pack> &zt_grid, const uview_1d<const Pack> &zi_grid,
-                        const uview_1d<const Pack> &pdel, const uview_1d<Pack> &dz_zt,
+                        const uview_1d<const Pack> &pseudo_density, const uview_1d<Pack> &dz_zt,
                         const uview_1d<Pack> &dz_zi, const uview_1d<Pack> &rho_zt);
 #ifdef SCREAM_SHOC_SMALL_KERNELS
   static void shoc_grid_disp(const Int &shcol, const Int &nlev, const Int &nlevi,
                              const view_2d<const Pack> &zt_grid,
-                             const view_2d<const Pack> &zi_grid, const view_2d<const Pack> &pdel,
+                             const view_2d<const Pack> &zi_grid, const view_2d<const Pack> &pseudo_density,
                              const view_2d<Pack> &dz_zt, const view_2d<Pack> &dz_zi,
                              const view_2d<Pack> &rho_zt);
 #endif

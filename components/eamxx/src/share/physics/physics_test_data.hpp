@@ -28,14 +28,14 @@ objects of this type. The PTD_STD_DEF macro is there to help you do this.
 struct SHOCGridData : public PhysicsTestData {
   // Inputs
   Int dim1, dim2, dim3;
-  Real *zt_grid, *zi_grid, *pdel;
+  Real *zt_grid, *zi_grid, *pseudo_density;
 
   // In/out
   Real *dz_zt, *dz_zi, *rho_zt;
 
   SHOCGridData(Int dim1_, Int dim2_, Int dim3_) :
     PhysicsTestData({ {dim1_, dim2_}, {dim1_, dim3_} },
-      {&zt_grid, &dz_zt, &pdel, &rho_zt},  // list of (dim1 x dim2) members
+      {&zt_grid, &dz_zt, &pseudo_density, &rho_zt},  // list of (dim1 x dim2) members
       {&zi_grid, &dz_zi}),                 // list of (dim1 x dim3) members
       dim1(dim1_), dim2(dim2_), dim3(dim3_)// initialize your own scalars
   {}

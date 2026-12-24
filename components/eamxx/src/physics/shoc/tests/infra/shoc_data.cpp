@@ -25,7 +25,7 @@ FortranData::FortranData(Int shcol_, Int nlev_, Int nlevi_,
   zi_grid = Array2("heights for interface grid [m]", shcol, nlevi);
   pres = Array2("Pressure levels on thermo grid [Pa]", shcol, nlev);
   presi = Array2("Pressure levels on interface grid [Pa]", shcol, nlevi);
-  pdel = Array2("Differences in pressure levels [Pa]", shcol, nlev);
+  pseudo_density = Array2("Differences in pressure levels [Pa]", shcol, nlev);
   thv = Array2("Virtual potential temperature [K]", shcol, nlev);
   w_field = Array2("Large-scale vertical velocity [m/s]", shcol, nlev);
   wthl_sfc = Array1("Surface sensible heat flux [K m/s]", shcol);
@@ -88,7 +88,7 @@ void FortranDataIterator::init (const FortranData::Ptr& dp) {
         d_->name.data(),                                                \
         d_->name.size()})
   fdipb(host_dx); fdipb(host_dy);
-  fdipb(zt_grid); fdipb(zi_grid); fdipb(pres); fdipb(presi); fdipb(pdel);
+  fdipb(zt_grid); fdipb(zi_grid); fdipb(pres); fdipb(presi); fdipb(pseudo_density);
   fdipb(thv); fdipb(w_field);
   fdipb(wthl_sfc); fdipb(wqw_sfc); fdipb(uw_sfc); fdipb(vw_sfc);
   fdipb(wtracer_sfc); fdipb(inv_exner);

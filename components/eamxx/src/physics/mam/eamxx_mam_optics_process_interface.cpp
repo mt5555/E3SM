@@ -348,7 +348,7 @@ void MAMOptics::run_impl(const double dt) {
         const auto atm     = mam_coupling::atmosphere_for_column(wet_atm, dry_atm, icol);
 
         auto zi   = ekat::subview(wet_atm.z_iface, icol);
-        auto pdel = ekat::subview(p_del, icol);
+        auto pseudo_density = ekat::subview(p_del, icol);
 
         auto ssa_cmip6_sw_icol = ekat::subview(ssa_cmip6_sw, icol);
         auto af_cmip6_sw_icol  = ekat::subview(af_cmip6_sw, icol);
@@ -373,7 +373,7 @@ void MAMOptics::run_impl(const double dt) {
             mam_coupling::aerosols_for_column(dry_aero, icol);
 
         mam4::aero_rad_props::aero_rad_props_sw(
-            team, dt, progs, atm, zi, pdel, ssa_cmip6_sw_icol, af_cmip6_sw_icol,
+            team, dt, progs, atm, zi, pseudo_density, ssa_cmip6_sw_icol, af_cmip6_sw_icol,
             ext_cmip6_sw_icol, tau_icol, tau_w_icol, tau_w_g_icol, tau_w_f_icol,
             aerosol_optics_device_data, calsize_data,  aodvis(icol), work_icol);
 
@@ -387,7 +387,7 @@ void MAMOptics::run_impl(const double dt) {
         const auto atm     = mam_coupling::atmosphere_for_column(wet_atm, dry_atm, icol);
 
         auto zi   = ekat::subview(wet_atm.z_iface, icol);
-        auto pdel = ekat::subview(p_del, icol);
+        auto pseudo_density = ekat::subview(p_del, icol);
         auto ext_cmip6_lw_icol = ekat::subview(ext_cmip6_lw, icol);
 
         // fetch column-specific subviews into aerosol prognostics
@@ -395,7 +395,7 @@ void MAMOptics::run_impl(const double dt) {
             mam_coupling::aerosols_for_column(dry_aero, icol);
 
         mam4::aero_rad_props::aero_rad_props_lw(
-            team, dt, progs, atm, zi, pdel, ext_cmip6_lw_icol,
+            team, dt, progs, atm, zi, pseudo_density, ext_cmip6_lw_icol,
             aerosol_optics_device_data, calsize_data, odap_aero_icol);
       });
   Kokkos::fence();

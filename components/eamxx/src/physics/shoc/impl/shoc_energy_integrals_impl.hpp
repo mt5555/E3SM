@@ -15,7 +15,7 @@ void Functions<S,D>
   const MemberType&            team,
   const Int&                   nlev,
   const uview_1d<const Pack>& host_dse,
-  const uview_1d<const Pack>& pdel,
+  const uview_1d<const Pack>& pseudo_density,
   const uview_1d<const Pack>& rtm,
   const uview_1d<const Pack>& rcm,
   const uview_1d<const Pack>& u_wind,
@@ -44,28 +44,28 @@ void Functions<S,D>
   // Compute se_int
   se_int = RU::view_reduction(team,0,nlev,
                                 [&] (const int k) -> Pack {
-    return host_dse(k)*pdel(k)/ggr;
+    return host_dse(k)*pseudo_density(k)/ggr;
   });
   team.team_barrier();
 
   // Compute ke_int
   ke_int = RU::view_reduction(team,0,nlev,
                                 [&] (const int k) -> Pack {
-    return sp(0.5)*(ekat::square(u_wind(k))+ekat::square(v_wind(k)))*pdel(k)/ggr;
+    return sp(0.5)*(ekat::square(u_wind(k))+ekat::square(v_wind(k)))*pseudo_density(k)/ggr;
   });
   team.team_barrier();
 
   // Compute wv_int
   wv_int = RU::view_reduction(team,0,nlev,
                                 [&] (const int k) -> Pack {
-    return (rtm(k)-rcm(k))*pdel(k)/ggr;
+    return (rtm(k)-rcm(k))*pseudo_density(k)/ggr;
   });
   team.team_barrier();
 
   // Compute wl_int
   wl_int = RU::view_reduction(team,0,nlev,
                                 [&] (const int k) -> Pack {
-    return rcm(k)*pdel(k)/ggr;
+    return rcm(k)*pseudo_density(k)/ggr;
   });
   team.team_barrier();
 }

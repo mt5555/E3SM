@@ -273,7 +273,7 @@ TEST_CASE("mam_photo_table_kernel_single_column_nlev72_regression",
   // Allocate device views.
   view_2d work_photo_table("work_photo_table", ncol, work_len);
   view_2d pmid("pmid",     ncol, nlev);
-  view_2d pdel("pdel",     ncol, nlev);
+  view_2d pseudo_density("pseudo_density", ncol, nlev);
   view_2d temper("temper", ncol, nlev);
   view_2d o3col("o3col",   ncol, nlev);
   view_1d zen_angle("zen_angle", ncol);
@@ -287,7 +287,7 @@ TEST_CASE("mam_photo_table_kernel_single_column_nlev72_regression",
 
   // Read atmospheric-state reference data from ParameterList.
   const auto pmid_vals   = get_real_vec(fixed, "pmid");
-  const auto pdel_vals   = get_real_vec(fixed, "pdel");
+  const auto pseudo_density_vals = get_real_vec(fixed, "pdel");
   const auto temper_vals = get_real_vec(fixed, "temper");
   const auto o3col_vals  = get_real_vec(fixed, "col_dens_1");
   const auto lwc_vals    = get_real_vec(fixed, "lwc");
@@ -298,7 +298,7 @@ TEST_CASE("mam_photo_table_kernel_single_column_nlev72_regression",
   const auto photo_ref   = get_real_vec(fixed, "photos");
 
   REQUIRE(pmid_vals.size()   >= static_cast<std::size_t>(nlev));
-  REQUIRE(pdel_vals.size()   >= static_cast<std::size_t>(nlev));
+  REQUIRE(pseudo_density_vals.size() >= static_cast<std::size_t>(nlev));
   REQUIRE(temper_vals.size() >= static_cast<std::size_t>(nlev));
   REQUIRE(o3col_vals.size()  >= static_cast<std::size_t>(nlev));
   REQUIRE(lwc_vals.size()    >= static_cast<std::size_t>(nlev));
@@ -313,7 +313,7 @@ TEST_CASE("mam_photo_table_kernel_single_column_nlev72_regression",
 
   // Fill host mirrors and copy to device.
   auto pmid_h   = Kokkos::create_mirror_view(pmid);
-  auto pdel_h   = Kokkos::create_mirror_view(pdel);
+  auto pseudo_density_h = Kokkos::create_mirror_view(pseudo_density);
   auto temper_h = Kokkos::create_mirror_view(temper);
   auto o3col_h  = Kokkos::create_mirror_view(o3col);
   auto zen_h    = Kokkos::create_mirror_view(zen_angle);
@@ -323,7 +323,7 @@ TEST_CASE("mam_photo_table_kernel_single_column_nlev72_regression",
 
   for (int k = 0; k < nlev; ++k) {
     pmid_h(0, k)   = pmid_vals[k];
-    pdel_h(0, k)   = pdel_vals[k];
+    pseudo_density_h(0, k) = pseudo_density_vals[k];
     temper_h(0, k) = temper_vals[k];
     o3col_h(0, k)  = o3col_vals[k];
     qc_h(0, k)     = lwc_vals[k];
@@ -333,7 +333,7 @@ TEST_CASE("mam_photo_table_kernel_single_column_nlev72_regression",
   alb_h(0) = alb_val;
 
   Kokkos::deep_copy(pmid,      pmid_h);
-  Kokkos::deep_copy(pdel,      pdel_h);
+  Kokkos::deep_copy(pseudo_density, pseudo_density_h);
   Kokkos::deep_copy(temper,    temper_h);
   Kokkos::deep_copy(o3col,     o3col_h);
   Kokkos::deep_copy(zen_angle, zen_h);
@@ -358,7 +358,7 @@ TEST_CASE("mam_photo_table_kernel_single_column_nlev72_regression",
         team,
         ekat::subview(photo,  icol),
         ekat::subview(pmid,   icol),
-        ekat::subview(pdel,   icol),
+        ekat::subview(pseudo_density, icol),
         ekat::subview(temper, icol),
         ekat::subview(o3col,  icol),
         zen_angle(icol), srf_alb(icol),

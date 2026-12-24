@@ -25,7 +25,7 @@ void Functions<S,D>::shoc_grid(
   const Int&                   nlevi,
   const uview_1d<const Pack>& zt_grid,
   const uview_1d<const Pack>& zi_grid,
-  const uview_1d<const Pack>& pdel,
+  const uview_1d<const Pack>& pseudo_density,
   const uview_1d<Pack>&       dz_zt,
   const uview_1d<Pack>&       dz_zi,
   const uview_1d<Pack>&       rho_zt)
@@ -59,7 +59,7 @@ void Functions<S,D>::shoc_grid(
     dz_zi(k) = zt_grid_km1 - zt_grid_k;
 
     // Define the air density on the thermo grid
-    rho_zt(k) = (1/ggr)*(pdel(k)/dz_zt(k));
+    rho_zt(k) = (1/ggr)*(pseudo_density(k)/dz_zt(k));
   });
 
   team.team_barrier();

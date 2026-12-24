@@ -378,7 +378,7 @@ struct ZmConvMcspTendData : public PhysicsTestData {
   Int pcols, ncol, pver, pverp;
   Int *cldtop_klev;
   Real ztodt;
-  Real *state_pmid, *state_pint, *state_pdel, *state_s, *state_q, *state_u, *state_v, *ptend_zm_s, *ptend_zm_q;
+  Real *state_pmid, *state_pint, *state_pseudo_density, *state_s, *state_q, *state_u, *state_v, *ptend_zm_s, *ptend_zm_q;
 
   // Inputs/Outputs
   Real *ptend_s, *ptend_q, *ptend_u, *ptend_v;
@@ -394,7 +394,7 @@ struct ZmConvMcspTendData : public PhysicsTestData {
       {pcols_}
     },
     {
-      {&state_pmid, &state_pdel, &state_s, &state_q, &state_u, &state_v, &ptend_zm_s, &ptend_zm_q, &ptend_s, &ptend_q, &ptend_u, &ptend_v, &mcsp_ds_out, &mcsp_dq_out, &mcsp_du_out, &mcsp_dv_out},
+      {&state_pmid, &state_pseudo_density, &state_s, &state_q, &state_u, &state_v, &ptend_zm_s, &ptend_zm_q, &ptend_s, &ptend_q, &ptend_u, &ptend_v, &mcsp_ds_out, &mcsp_dq_out, &mcsp_du_out, &mcsp_dv_out},
       {&state_pint},
       {&mcsp_freq, &mcsp_shear, &zm_depth}
     },

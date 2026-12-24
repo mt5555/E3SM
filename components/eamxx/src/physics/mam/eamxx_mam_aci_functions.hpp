@@ -265,7 +265,7 @@ void call_function_dropmixnuc(
   MAMAci::const_view_2d T_mid  = dry_atmosphere.T_mid;
   MAMAci::const_view_2d p_mid  = dry_atmosphere.p_mid;
   MAMAci::const_view_2d zm     = wet_atmosphere.z_mid;
-  MAMAci::const_view_2d pdel   = dry_atmosphere.p_del;
+  MAMAci::const_view_2d pseudo_density = dry_atmosphere.p_del;
   MAMAci::const_view_2d p_int  = dry_atmosphere.p_int;
   MAMAci::const_view_2d nc     = dry_atmosphere.nc;
   MAMAci::const_view_2d atm_dz = wet_atmosphere.dz;
@@ -391,7 +391,7 @@ void call_function_dropmixnuc(
 #endif
         mam4::ndrop::dropmixnuc(
             team, dt, ekat::subview(T_mid, icol), ekat::subview(p_mid, icol),
-            ekat::subview(p_int, icol), ekat::subview(pdel, icol),
+            ekat::subview(p_int, icol), ekat::subview(pseudo_density, icol),
             ekat::subview(rpdel, icol),
             // in zm[kk] - zm[kk+1], for pver zm[kk-1] - zm[kk]
             ekat::subview(zm, icol), ekat::subview(state_q_work_loc, icol),

@@ -585,7 +585,7 @@ void RRTMGPRadiation::run_impl (const double dt) {
   // Get data from the FieldManager
   auto d_pmid = get_field_in("p_mid").get_view<const Real**>();
   auto d_pint = get_field_in("p_int").get_view<const Real**>();
-  auto d_pdel = get_field_in("pseudo_density").get_view<const Real**>();
+  auto d_pseudo_density = get_field_in("pseudo_density").get_view<const Real**>();
   // Dry-air mass fraction q_dry = 1 - qv - q_cond (q_cond = 0 without water loading)
   const bool water_loading = m_params.get<bool>("water_loading", false);
   std::vector<std::string> q_cond_names;
@@ -791,7 +791,7 @@ void RRTMGPRadiation::run_impl (const double dt) {
       auto t_lay_k           = conv.subview2d(d_tmid, m_buffer.t_lay_k, m_nlay);
       auto p_lev_k           = conv.subview2d(d_pint, m_buffer.p_lev_k, m_nlay+1);
       auto z_del_k           = conv.subview2d(d_dz, m_buffer.z_del_k, m_nlay);
-      auto p_del_k           = conv.subview2d(d_pdel, m_buffer.p_del_k, m_nlay);
+      auto p_del_k           = conv.subview2d(d_pseudo_density, m_buffer.p_del_k, m_nlay);
       auto t_lev_k           = conv.subview2d(d_tint, m_buffer.t_lev_k, m_nlay+1);
       auto sfc_alb_dir_k     = m_buffer.sfc_alb_dir_k;
       auto sfc_alb_dif_k     = m_buffer.sfc_alb_dif_k;
@@ -877,7 +877,7 @@ void RRTMGPRadiation::run_impl (const double dt) {
           const int icol = i+beg;
 
           // Calculate dz
-          const auto pseudo_density = ekat::subview(d_pdel, icol);
+          const auto pseudo_density = ekat::subview(d_pseudo_density, icol);
           const auto q_dry          = ekat::subview(d_q_dry, icol);
           const auto p_mid          = ekat::subview(d_pmid, icol);
           const auto T_mid          = ekat::subview(d_tmid, icol);
@@ -912,7 +912,7 @@ void RRTMGPRadiation::run_impl (const double dt) {
             p_lay_k(i,k)       = d_pmid(icol,k);
             t_lay_k(i,k)       = d_tmid(icol,k);
             z_del_k(i,k)       = d_dz(i,k);
-            p_del_k(i,k)       = d_pdel(icol,k);
+            p_del_k(i,k)       = d_pseudo_density(icol,k);
             qc_k(i,k)          = d_qc(icol,k);
             nc_k(i,k)          = d_nc(icol,k);
             qi_k(i,k)          = d_qi(icol,k);
@@ -1211,8 +1211,8 @@ void RRTMGPRadiation::run_impl (const double dt) {
   } // update_rad
 
   // Apply temperature tendency; if we updated radiation this timestep, then d_rad_heating_pdel should
-  // contain actual heating rate, not pdel scaled heating rate. Otherwise, if we have NOT updated the
-  // radiative heating, then we need to back out the heating from the rad_heating*pdel term that we carry
+  // contain actual heating rate, not pseudo_density scaled heating rate. Otherwise, if we have NOT updated the
+  // radiative heating, then we need to back out the heating from the rad_heating*pseudo_density term that we carry
   // across timesteps to conserve energy.
   const int ncols = m_ncol;
   const int nlays = m_nlay;
@@ -1222,9 +1222,9 @@ void RRTMGPRadiation::run_impl (const double dt) {
     Kokkos::parallel_for(Kokkos::TeamVectorRange(team, nlays), [&] (const int& k) {
       if (update_rad) {
         d_tmid(i,k) = d_tmid(i,k) + d_rad_heating_pdel(i,k) * dt;
-        d_rad_heating_pdel(i,k) = d_pdel(i,k) * d_rad_heating_pdel(i,k);
+        d_rad_heating_pdel(i,k) = d_pseudo_density(i,k) * d_rad_heating_pdel(i,k);
       } else {
-        auto rad_heat = d_rad_heating_pdel(i,k) / d_pdel(i,k);
+        auto rad_heat = d_rad_heating_pdel(i,k) / d_pseudo_density(i,k);
         d_tmid(i,k) = d_tmid(i,k) + rad_heat * dt;
       }
     });

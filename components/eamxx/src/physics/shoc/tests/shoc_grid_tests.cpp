@@ -50,7 +50,7 @@ struct UnitWrap::UnitTest<D>::TestShocGrid : public UnitWrap::UnitTest<D>::Base 
         const auto offset = n + s * nlev;
 
         SDS.zt_grid[offset] = zt_pts[n];
-        SDS.pdel[offset]    = density_zt[n] * gravit * (zi_pts[n]-zi_pts[n+1]);
+        SDS.pseudo_density[offset] = density_zt[n] * gravit * (zi_pts[n]-zi_pts[n+1]);
       }
 
       // Fill in test data on zi_grid.

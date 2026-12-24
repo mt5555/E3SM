@@ -21,7 +21,7 @@ namespace shoc {
 
 void shoc_grid(ShocGridData& d)
 {
-  shoc_grid_host(d.shcol, d.nlev, d.nlevi, d.zt_grid, d.zi_grid, d.pdel, d.dz_zt, d.dz_zi, d.rho_zt);
+  shoc_grid_host(d.shcol, d.nlev, d.nlevi, d.zt_grid, d.zi_grid, d.pseudo_density, d.dz_zt, d.dz_zi, d.rho_zt);
 }
 
 void shoc_diag_obklen(ShocDiagObklenData& d)
@@ -41,7 +41,7 @@ void shoc_energy_fixer(ShocEnergyFixerData& d)
 
 void shoc_energy_integrals(ShocEnergyIntegralsData& d)
 {
-  shoc_energy_integrals_host(d.shcol, d.nlev, d.host_dse, d.pdel, d.rtm, d.rcm, d.u_wind, d.v_wind, d.se_int, d.ke_int, d.wv_int, d.wl_int);
+  shoc_energy_integrals_host(d.shcol, d.nlev, d.host_dse, d.pseudo_density, d.rtm, d.rcm, d.u_wind, d.v_wind, d.se_int, d.ke_int, d.wv_int, d.wl_int);
 }
 
 void calc_shoc_vertflux(CalcShocVertfluxData& d)
@@ -268,7 +268,7 @@ void shoc_main(ShocMainData& d)
 {
   const int npbl = shoc_init_host(d.nlev, d.pref_mid, d.nbot_shoc, d.ntop_shoc);
   d.elapsed_s = shoc_main_host(d.shcol, d.nlev, d.nlevi, d.dtime, d.nadv, npbl, d.host_dx, d.host_dy, d.thv, d.zt_grid, d.zi_grid,
-              d.pres, d.presi, d.pdel, d.wthl_sfc, d.wqw_sfc, d.uw_sfc, d.vw_sfc, d.uw_sfc_pert, d.vw_sfc_pert, d.wtracer_sfc,
+              d.pres, d.presi, d.pseudo_density, d.wthl_sfc, d.wqw_sfc, d.uw_sfc, d.vw_sfc, d.uw_sfc_pert, d.vw_sfc_pert, d.wtracer_sfc,
               d.num_qtracers, d.w_field, d.inv_exner, d.phis, d.host_dse, d.tke, d.thetal, d.qw,
               d.u_wind, d.v_wind, d.qtracers, d.wthv_sec, d.tkh, d.tk, d.shoc_ql, d.um_pert, d.vm_pert, d.shoc_cldfrac, d.pblh,
               d.shoc_mix, d.isotropy, d.w_sec, d.thl_sec, d.qw_sec, d.qwthl_sec, d.wthl_sec, d.wqw_sec,
@@ -840,7 +840,7 @@ void clipping_diag_third_shoc_moments_host(Int nlevi, Int shcol, Real *w_sec_zi,
   ekat::device_to_host({w3}, shcol, nlevi, inout_views);
 }
 
-void shoc_energy_integrals_host(Int shcol, Int nlev, Real *host_dse, Real *pdel,
+void shoc_energy_integrals_host(Int shcol, Int nlev, Real *host_dse, Real *pseudo_density,
                              Real *rtm, Real *rcm, Real *u_wind, Real *v_wind,
                              Real *se_int, Real *ke_int, Real *wv_int, Real *wl_int)
 {
@@ -857,7 +857,7 @@ void shoc_energy_integrals_host(Int shcol, Int nlev, Real *host_dse, Real *pdel,
   using MemberType = typename SHF::MemberType;
 
   std::vector<view_2d> temp_d(6);
-  std::vector<const Real*> ptr_array = {host_dse, pdel, rtm,   rcm,   u_wind, v_wind};
+  std::vector<const Real*> ptr_array = {host_dse, pseudo_density, rtm,   rcm,   u_wind, v_wind};
 
   // Sync to device
   ekat::host_to_device(ptr_array, shcol, nlev, temp_d);
@@ -865,7 +865,7 @@ void shoc_energy_integrals_host(Int shcol, Int nlev, Real *host_dse, Real *pdel,
   // inputs
   view_2d
     host_dse_d(temp_d[0]),
-    pdel_d    (temp_d[1]),
+    pseudo_density_d(temp_d[1]),
     rtm_d     (temp_d[2]),
     rcm_d     (temp_d[3]),
     u_wind_d  (temp_d[4]),
@@ -884,7 +884,7 @@ void shoc_energy_integrals_host(Int shcol, Int nlev, Real *host_dse, Real *pdel,
     const Int i = team.league_rank();
 
     const auto host_dse_s = ekat::subview(host_dse_d, i);
-    const auto pdel_s     = ekat::subview(pdel_d, i);
+    const auto pseudo_density_s = ekat::subview(pseudo_density_d, i);
     const auto rtm_s      = ekat::subview(rtm_d, i);
     const auto rcm_s      = ekat::subview(rcm_d, i);
     const auto u_wind_s   = ekat::subview(u_wind_d, i);
@@ -895,7 +895,7 @@ void shoc_energy_integrals_host(Int shcol, Int nlev, Real *host_dse, Real *pdel,
     Scalar wv_int_s{0};
     Scalar wl_int_s{0};
 
-    SHF::shoc_energy_integrals(team, nlev, host_dse_s, pdel_s, rtm_s, rcm_s, u_wind_s, v_wind_s,
+    SHF::shoc_energy_integrals(team, nlev, host_dse_s, pseudo_density_s, rtm_s, rcm_s, u_wind_s, v_wind_s,
                                se_int_s, ke_int_s, wv_int_s, wl_int_s);
 
     se_int_d(i) = se_int_s;
@@ -2408,7 +2408,7 @@ int shoc_init_host(Int nlev, Real *pref_mid, Int nbot_shoc, Int ntop_shoc)
 }
 
 Int shoc_main_host(Int shcol, Int nlev, Int nlevi, Real dtime, Int nadv, Int npbl, Real* host_dx, Real* host_dy, Real* thv, Real* zt_grid,
-                Real* zi_grid, Real* pres, Real* presi, Real* pdel, Real* wthl_sfc, Real* wqw_sfc, Real* uw_sfc, Real* vw_sfc,
+                Real* zi_grid, Real* pres, Real* presi, Real* pseudo_density, Real* wthl_sfc, Real* wqw_sfc, Real* uw_sfc, Real* vw_sfc,
                 Real* uw_sfc_pert, Real* vw_sfc_pert,
                 Real* wtracer_sfc, Int num_qtracers, Real* w_field, Real* inv_exner, Real* phis, Real* host_dse, Real* tke,
                 Real* thetal, Real* qw, Real* u_wind, Real* v_wind, Real* qtracers, Real* wthv_sec, Real* tkh, Real* tk,
@@ -2455,7 +2455,7 @@ Int shoc_main_host(Int shcol, Int nlev, Int nlevi, Real dtime, Int nadv, Int npb
 
   std::vector<const Real*> ptr_array_1d = {host_dx, host_dy, wthl_sfc, wqw_sfc,
                                            uw_sfc,  vw_sfc,  uw_sfc_pert, vw_sfc_pert, phis};
-  std::vector<const Real*> ptr_array_2d = {zt_grid,   zi_grid,  pres,          presi,        pdel,
+  std::vector<const Real*> ptr_array_2d = {zt_grid,   zi_grid,  pres,          presi,        pseudo_density,
                                            thv,       w_field,  wtracer_sfc,   inv_exner,    host_dse,
                                            tke,       thetal,   qw,            u_wind,       v_wind,
                                            wthv_sec,  tk,       shoc_cldfrac,  shoc_ql,      shoc_ql2, um_pert, vm_pert,
@@ -2488,7 +2488,7 @@ Int shoc_main_host(Int shcol, Int nlev, Int nlevi, Real dtime, Int nadv, Int npb
     zi_grid_d     (temp_2d_d[index_counter++]),
     pres_d        (temp_2d_d[index_counter++]),
     presi_d       (temp_2d_d[index_counter++]),
-    pdel_d        (temp_2d_d[index_counter++]),
+    pseudo_density_d(temp_2d_d[index_counter++]),
     thv_d         (temp_2d_d[index_counter++]),
     w_field_d     (temp_2d_d[index_counter++]),
     wtracer_sfc_d (temp_2d_d[index_counter++]),
@@ -2557,7 +2557,7 @@ Int shoc_main_host(Int shcol, Int nlev, Int nlevi, Real dtime, Int nadv, Int npb
 
   // Pack our data into structs and ship it off to shoc_main.
   SHF::SHOCInput shoc_input{ host_dx_d,   host_dy_d,     zt_grid_d,     zi_grid_d,
-                             pres_d,      presi_d,       pdel_d,        thv_d,
+                             pres_d,      presi_d,       pseudo_density_d, thv_d,
                              w_field_d,   wthl_sfc_d,    wqw_sfc_d,     uw_sfc_d,
                              vw_sfc_d,    uw_sfc_pert_d, vw_sfc_pert_d, wtracer_sfc_d,
                              inv_exner_d, phis_d,
@@ -2804,7 +2804,7 @@ void vd_shoc_decomp_and_solve_host(Int shcol, Int nlev, Int nlevi, Int num_rhs, 
   ekat::device_to_host({var}, shcol, nlev, num_rhs, inout_views);
 }
 
-void shoc_grid_host(Int shcol, Int nlev, Int nlevi, Real* zt_grid, Real* zi_grid, Real* pdel, Real* dz_zt, Real* dz_zi, Real* rho_zt)
+void shoc_grid_host(Int shcol, Int nlev, Int nlevi, Real* zt_grid, Real* zi_grid, Real* pseudo_density, Real* dz_zt, Real* dz_zi, Real* rho_zt)
 {
   using SHF = Functions<Real, DefaultDevice>;
 
@@ -2820,7 +2820,7 @@ void shoc_grid_host(Int shcol, Int nlev, Int nlevi, Real* zt_grid, Real* zi_grid
   std::vector<int> dim1_sizes(num_2d_arrays, shcol);
   std::vector<int> dim2_sizes = {nlev, nlevi, nlev,
                                  nlev, nlevi, nlev};
-  std::vector<const Real*> ptr_array = {zt_grid, zi_grid, pdel,
+  std::vector<const Real*> ptr_array = {zt_grid, zi_grid, pseudo_density,
                                         dz_zt,   dz_zi,   rho_zt};
 
   // Sync to device
@@ -2829,7 +2829,7 @@ void shoc_grid_host(Int shcol, Int nlev, Int nlevi, Real* zt_grid, Real* zi_grid
   view_2d
     zt_grid_d(temp_2d_d[0]),
     zi_grid_d(temp_2d_d[1]),
-    pdel_d(temp_2d_d[2]),
+    pseudo_density_d(temp_2d_d[2]),
     dz_zt_d(temp_2d_d[3]),
     dz_zi_d(temp_2d_d[4]),
     rho_zt_d(temp_2d_d[5]);
@@ -2841,12 +2841,12 @@ void shoc_grid_host(Int shcol, Int nlev, Int nlevi, Real* zt_grid, Real* zi_grid
 
     const auto zt_grid_s = ekat::subview(zt_grid_d, i);
     const auto zi_grid_s = ekat::subview(zi_grid_d, i);
-    const auto pdel_s = ekat::subview(pdel_d, i);
+    const auto pseudo_density_s = ekat::subview(pseudo_density_d, i);
     const auto dz_zt_s = ekat::subview(dz_zt_d, i);
     const auto dz_zi_s = ekat::subview(dz_zi_d, i);
     const auto rho_zt_s = ekat::subview(rho_zt_d, i);
 
-    SHF::shoc_grid(team, nlev, nlevi, zt_grid_s, zi_grid_s, pdel_s, dz_zt_s, dz_zi_s, rho_zt_s);
+    SHF::shoc_grid(team, nlev, nlevi, zt_grid_s, zi_grid_s, pseudo_density_s, dz_zt_s, dz_zi_s, rho_zt_s);
   });
 
   // Sync back to host

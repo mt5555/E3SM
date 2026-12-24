@@ -236,11 +236,11 @@ struct PhysicsFunctions
   // Computes drymmr (mass of a constituent divided by mass of dry air)
   // for any wetmmr constituent (mass of a constituent divided by mass of wet air;
   // commonly known as mixing ratio) using dry and wet pseudodensities
-  //   drymmr = wetmmr * pdel / pdeldry
+  //   drymmr = wetmmr * pseudo_density / pseudo_density_dry
   // where
   //   wetmmr             is the wet mass mixing ratio of a species
-  //   pseudo_density     is wet pseudodensity (pdel)
-  //   pseudo_density_dry is dry pseudodensity (pdeldry)
+  //   pseudo_density     is wet pseudodensity
+  //   pseudo_density_dry is dry pseudodensity
   //-----------------------------------------------------------------------------------------------//
 
   template<typename ScalarT>
@@ -252,11 +252,11 @@ struct PhysicsFunctions
   // Computes wetmmr (mass of a constituent divided by mass of wet air)
   // for any drymmr constituent (mass of a constituent divided by mass of dry air;
   // commonly known as mixing ratio) using dry and wet pseudodensities
-  //   wetmmr = drymmr * pdeldry / pdelwet
+  //   wetmmr = drymmr * pseudo_density_dry / pseudo_density
   // where
   //   drymmr             is the dry mass mixing ratio of a species
-  //   pseudo_density     is wet pseudodensity (pdel)
-  //   pseudo_density_dry is dry pseudodensity (pdeldry)
+  //   pseudo_density     is wet pseudodensity
+  //   pseudo_density_dry is dry pseudodensity
   //-----------------------------------------------------------------------------------------------//
   template<typename ScalarT>
   KOKKOS_INLINE_FUNCTION

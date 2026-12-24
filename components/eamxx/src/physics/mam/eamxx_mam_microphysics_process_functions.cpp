@@ -500,10 +500,10 @@ void MAMMicrophysics::run_microphysics_kernels(const double dt, const double ecc
       const int icol = i / nlev;
       const int kk   = i % nlev;
       const auto atm = mam_coupling::atmosphere_for_column(wet_atm, dry_atm, icol);
-      const Real pdel = atm.hydrostatic_dp(kk);
+      const Real pseudo_density = atm.hydrostatic_dp(kk);
       const Real mbar = mam4::Constants::molec_weight_dry_air;
       const Real gravit = mam4::Constants::gravity;
-      const Real x = 1.0 / mbar * pdel / gravit;
+      const Real x = 1.0 / mbar * pseudo_density / gravit;
       for (int m = 0; m < num_gas_aerosol_constituents; ++m)
         gas_phase_chemistry_dvmrdt(icol, m, kk) =
             x * adv_mass_kg_per_moles[m] * (vmr(icol,kk,m) - vmr0(icol,kk,m)) / dt;
@@ -549,7 +549,7 @@ void MAMMicrophysics::run_microphysics_kernels(const double dt, const double ecc
         // extract atm state variables (input)
         Real temp = atm.temperature(kk);
         Real pmid = atm.pressure(kk);
-        Real pdel = atm.hydrostatic_dp(kk);
+        Real pseudo_density = atm.hydrostatic_dp(kk);
         Real lwc = atm.liquid_mixing_ratio(kk);
         Real cldfrac = atm.cloud_fraction(kk);
         Real cldnum = atm.cloud_liquid_number_mixing_ratio(kk);
@@ -564,7 +564,7 @@ void MAMMicrophysics::run_microphysics_kernels(const double dt, const double ecc
 
     mam4::mo_setsox::setsox_single_level(
         // in
-        offset_aerosol, dt, pmid, pdel, temp, mbar, lwc, cldfrac, cldnum,
+        offset_aerosol, dt, pmid, pseudo_density, temp, mbar, lwc, cldfrac, cldnum,
         invariants_k(indexm), config_setsox,
         // out
         dqdt_aqso4_k.data(), dqdt_aqh2so4_k.data(), vmrcw_k.data(), vmr_k.data());
@@ -584,10 +584,10 @@ void MAMMicrophysics::run_microphysics_kernels(const double dt, const double ecc
         const int icol = i / nlev;
         const int kk   = i % nlev;
         const auto atm = mam_coupling::atmosphere_for_column(wet_atm, dry_atm, icol);
-        const Real pdel = atm.hydrostatic_dp(kk);
+        const Real pseudo_density = atm.hydrostatic_dp(kk);
         const Real mbar = mam4::Constants::molec_weight_dry_air;
         const Real gravit = mam4::Constants::gravity;
-        const Real x = 1.0 / mbar * pdel / gravit;
+        const Real x = 1.0 / mbar * pseudo_density / gravit;
         for (int m = 0; m < num_gas_aerosol_constituents; ++m)
           aqueous_chemistry_dvmrdt(icol, m, kk) =
             x * adv_mass_kg_per_moles[m] * (vmr(icol,kk,m) - vmr_bef_aq_chem(icol,kk,m)) / dt;
@@ -669,7 +669,7 @@ void MAMMicrophysics::run_microphysics_kernels(const double dt, const double ecc
         // * aerosol water mass mixing ratio [kg/kg]
         const Real temp = atm.temperature(kk);
         const Real pmid = atm.pressure(kk);
-        const Real pdel = atm.hydrostatic_dp(kk);
+        const Real pseudo_density = atm.hydrostatic_dp(kk);
         const Real zm = atm.height(kk);
         const Real pblh = atm.planetary_boundary_layer_height;
         const Real qv = atm.vapor_mixing_ratio(kk);
@@ -687,7 +687,7 @@ void MAMMicrophysics::run_microphysics_kernels(const double dt, const double ecc
     // coagulation)
     mam4::microphysics::modal_aero_amicphys_intr(
         // in
-        config_amicphys, dt, n_so4_monolayers_pcage, temp, pmid, pdel, zm, pblh, qv, cldfrac,
+        config_amicphys, dt, n_so4_monolayers_pcage, temp, pmid, pseudo_density, zm, pblh, qv, cldfrac,
         // out
         vmr_kk, vmrcw_kk,
         // diagnostics (out)
@@ -819,13 +819,13 @@ void MAMMicrophysics::run_microphysics_kernels(const double dt, const double ecc
       Kokkos::parallel_for(
         Kokkos::TeamVectorRange(team, nlev - linoz_conf.o3_lbl, nlev),
         [&](const int kk) {
-          const Real pdel = atm.hydrostatic_dp(kk);
+          const Real pseudo_density = atm.hydrostatic_dp(kk);
           const auto& vmr_kk = ekat::subview(vmr_icol,kk);
           const Real o3l_vmr_old = vmr_kk(o3_ndx);
           Real do3mass = 0;
           const Real o3l_vmr_new =
               mam4::lin_strat_chem::lin_strat_sfcsink_kk(
-                  dt, pdel,           // in
+                  dt, pseudo_density,           // in
                   o3l_vmr_old,        // in
                   linoz_conf.o3_sfc,  // in
                   linoz_conf.o3_tau,  // in
@@ -899,7 +899,7 @@ void MAMMicrophysics::run_microphysics_kernels(const double dt, const double ecc
 
       // Diagnose the column-integrated flux (kg/m2/s) using
       // volume mixing ratios ( // kmol/kmol(air) )
-      const auto &pdel = atm.hydrostatic_dp; // layer thickness (Pa)
+      const auto &pseudo_density = atm.hydrostatic_dp; // layer thickness (Pa)
       for (int m = 0; m < nmodes; ++m) {
       const int ll = config_setsox.lptr_so4_cw_amode[m] - offset_aerosol;
       if (0 <= ll) {
@@ -908,12 +908,12 @@ void MAMMicrophysics::run_microphysics_kernels(const double dt, const double ecc
         const Real gravit = mam4::Constants::gravity;
         Kokkos::parallel_reduce(
           Kokkos::TeamVectorRange(team, nlev),
-          [&](int kk, Real &lsum) { lsum += dqdt_aqso4_icol(kk,ll) * pdel(kk) / gravit; },
+          [&](int kk, Real &lsum) { lsum += dqdt_aqso4_icol(kk,ll) * pseudo_density(kk) / gravit; },
           vmr_so4);
         Real vmr_h2s = 0.0;
         Kokkos::parallel_reduce(
           Kokkos::TeamVectorRange(team, nlev),
-          [&](int kk, Real &lsum) { lsum += dqdt_aqh2so4_icol(kk,ll) * pdel(kk) / gravit; },
+          [&](int kk, Real &lsum) { lsum += dqdt_aqh2so4_icol(kk,ll) * pseudo_density(kk) / gravit; },
           vmr_h2s);
 
 

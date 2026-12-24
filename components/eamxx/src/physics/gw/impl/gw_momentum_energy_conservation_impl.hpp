@@ -21,7 +21,7 @@ void Functions<S,D>::momentum_energy_conservation(
   const Real& dt,
   const uview_2d<const Real>& taucd,
   const uview_1d<const Real>& pint,
-  const uview_1d<const Real>& pdel,
+  const uview_1d<const Real>& pseudo_density,
   const uview_1d<const Real>& u,
   const uview_1d<const Real>& v,
   // Inputs/Outputs
@@ -36,7 +36,7 @@ void Functions<S,D>::momentum_energy_conservation(
   Real dz = 0;
   Kokkos::parallel_reduce(
     Kokkos::TeamVectorRange(team, tend_level+1, pver), [&] (const int k, Real& lsum) {
-    lsum += pdel(k) / C::gravit.value;
+    lsum += pseudo_density(k) / C::gravit.value;
   }, Kokkos::Sum<Real>(dz));
 
   // Tendency for U & V below source level.
@@ -59,7 +59,7 @@ void Functions<S,D>::momentum_energy_conservation(
   Real dE = 0;
   Kokkos::parallel_reduce(
     Kokkos::TeamVectorRange(team, 0, pver), [&] (const int k, Real& lsum) {
-      lsum += pdel(k) * (dsdt(k) +
+      lsum += pseudo_density(k) * (dsdt(k) +
                          dudt(k)*(u(k)+dudt(k)*GWC::half*dt) +
                          dvdt(k)*(v(k)+dvdt(k)*GWC::half*dt) );
     }, Kokkos::Sum<Real>(dE));

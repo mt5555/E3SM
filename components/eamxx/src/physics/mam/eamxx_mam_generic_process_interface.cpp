@@ -426,7 +426,7 @@ void MAMGenericInterface::add_fields_dry_atm() {
   // Total pressure [Pa] at interfaces
   add_field<Required>("p_int", scalar3d_int, Pa, grid_name);
 
-  // Layer thickness(pdel) [Pa] at midpoints
+  // Layer mass [Pa] at midpoints
   add_field<Required>("pseudo_density", scalar3d_mid, Pa, grid_name);
 
 

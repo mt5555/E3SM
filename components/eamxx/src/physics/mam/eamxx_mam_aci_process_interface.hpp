@@ -136,8 +136,8 @@ class MAMAci final : public MAMGenericInterface {
   view_2d wsub_, wsubice_, wsig_;  //, w2_;
 
   // local atmospheric state column variables
-  const_view_2d pdel_;       // pressure thickess of layer [Pa]
-  view_2d rpdel_;            // Inverse of pdel_
+  const_view_2d pseudo_density_;  // layer mass [Pa]
+  view_2d rpdel_;            // Inverse of pseudo_density_
   const_view_2d w_sec_mid_;  // Vertical velocity variance at midpoints
   view_2d w_sec_int_;        // Vertical velocity variance at interfaces
 

@@ -793,7 +793,7 @@ void zm_conv_mcsp_tend(ZmConvMcspTendData& d)
   std::vector<view2dr_d> vec2dr_in(17);
   std::vector<int> vec2dr_in_0_sizes = {d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols};
   std::vector<int> vec2dr_in_1_sizes = {d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pverp, d.pver, d.pver, d.pver, d.pver, d.pver};
-  ekat::host_to_device({d.mcsp_dq_out, d.mcsp_ds_out, d.mcsp_du_out, d.mcsp_dv_out, d.ptend_q, d.ptend_s, d.ptend_u, d.ptend_v, d.ptend_zm_q, d.ptend_zm_s, d.state_pdel, d.state_pint, d.state_pmid, d.state_q, d.state_s, d.state_u, d.state_v}, vec2dr_in_0_sizes, vec2dr_in_1_sizes, vec2dr_in);
+  ekat::host_to_device({d.mcsp_dq_out, d.mcsp_ds_out, d.mcsp_du_out, d.mcsp_dv_out, d.ptend_q, d.ptend_s, d.ptend_u, d.ptend_v, d.ptend_zm_q, d.ptend_zm_s, d.state_pseudo_density, d.state_pint, d.state_pmid, d.state_q, d.state_s, d.state_u, d.state_v}, vec2dr_in_0_sizes, vec2dr_in_1_sizes, vec2dr_in);
 
   std::vector<view1di_d> vec1di_in(1);
   ekat::host_to_device({d.cldtop_klev}, d.pcols, vec1di_in);
@@ -814,7 +814,7 @@ void zm_conv_mcsp_tend(ZmConvMcspTendData& d)
     ptend_v_d(vec2dr_in[7]),
     ptend_zm_q_d(vec2dr_in[8]),
     ptend_zm_s_d(vec2dr_in[9]),
-    state_pdel_d(vec2dr_in[10]),
+    state_pseudo_density_d(vec2dr_in[10]),
     state_pint_d(vec2dr_in[11]),
     state_pmid_d(vec2dr_in[12]),
     state_q_d(vec2dr_in[13]),
@@ -842,7 +842,7 @@ void zm_conv_mcsp_tend(ZmConvMcspTendData& d)
     // after this.
     const auto state_pmid_c = ekat::subview(state_pmid_d, i);
     const auto state_pint_c = ekat::subview(state_pint_d, i);
-    const auto state_pdel_c = ekat::subview(state_pdel_d, i);
+    const auto state_pseudo_density_c = ekat::subview(state_pseudo_density_d, i);
     const auto state_s_c = ekat::subview(state_s_d, i);
     const auto state_q_c = ekat::subview(state_q_d, i);
     const auto state_u_c = ekat::subview(state_u_d, i);
@@ -873,7 +873,7 @@ void zm_conv_mcsp_tend(ZmConvMcspTendData& d)
       cldtop_klev_d(i),
       state_pmid_c,
       state_pint_c,
-      state_pdel_c,
+      state_pseudo_density_c,
       state_s_c,
       state_q_c,
       state_u_c,

@@ -69,13 +69,13 @@ struct ShocTestGridDataBase : public PhysicsTestData
 struct ShocGridData : public ShocTestGridDataBase {
   // Inputs
   Int shcol, nlev, nlevi;
-  Real *pdel;
+  Real *pseudo_density;
 
   // Outputs
   Real *dz_zt, *dz_zi, *rho_zt;
 
   ShocGridData(Int shcol_, Int nlev_, Int nlevi_) :
-    ShocTestGridDataBase({{ shcol_, nlev_ }, { shcol_, nlevi_ }}, {{ &zt_grid, &pdel, &dz_zt, &rho_zt }, { &zi_grid, &dz_zi }}), shcol(shcol_), nlev(nlev_), nlevi(nlevi_) {}
+    ShocTestGridDataBase({{ shcol_, nlev_ }, { shcol_, nlevi_ }}, {{ &zt_grid, &pseudo_density, &dz_zt, &rho_zt }, { &zi_grid, &dz_zi }}), shcol(shcol_), nlev(nlev_), nlevi(nlevi_) {}
 
   PTD_STD_DEF(ShocGridData, 3, shcol, nlev, nlevi);
 };
@@ -126,13 +126,13 @@ struct ShocEnergyFixerData : public ShocTestGridDataBase {
 struct ShocEnergyIntegralsData : public PhysicsTestData {
   // Inputs
   Int shcol, nlev;
-  Real *host_dse, *pdel, *rtm, *rcm, *u_wind, *v_wind;
+  Real *host_dse, *pseudo_density, *rtm, *rcm, *u_wind, *v_wind;
 
   // Outputs
   Real *se_int, *ke_int, *wv_int, *wl_int;
 
   ShocEnergyIntegralsData(Int shcol_, Int nlev_) :
-    PhysicsTestData({{ shcol_, nlev_ }, { shcol_ }}, {{ &host_dse, &pdel, &rtm, &rcm, &u_wind, &v_wind }, { &se_int, &ke_int, &wv_int, &wl_int }}), shcol(shcol_), nlev(nlev_) {}
+    PhysicsTestData({{ shcol_, nlev_ }, { shcol_ }}, {{ &host_dse, &pseudo_density, &rtm, &rcm, &u_wind, &v_wind }, { &se_int, &ke_int, &wv_int, &wl_int }}), shcol(shcol_), nlev(nlev_) {}
 
   PTD_STD_DEF(ShocEnergyIntegralsData, 2, shcol, nlev);
 };
@@ -695,7 +695,7 @@ struct ShocMainData : public ShocTestGridDataBase {
   // Inputs
   Int shcol, nlev, nlevi, nadv, num_qtracers;
   Real dtime;
-  Real *host_dx, *host_dy, *thv, *pres, *presi, *pdel, *wthl_sfc, *wqw_sfc, *uw_sfc, *vw_sfc, *uw_sfc_pert, *vw_sfc_pert, *wtracer_sfc, *w_field, *inv_exner, *phis;
+  Real *host_dx, *host_dy, *thv, *pres, *presi, *pseudo_density, *wthl_sfc, *wqw_sfc, *uw_sfc, *vw_sfc, *uw_sfc_pert, *vw_sfc_pert, *wtracer_sfc, *w_field, *inv_exner, *phis;
 
   // Inputs for shoc_init
   Int nbot_shoc, ntop_shoc;
@@ -712,7 +712,7 @@ struct ShocMainData : public ShocTestGridDataBase {
   ShocMainData(Int shcol_, Int nlev_, Int nlevi_, Int num_qtracers_, Real dtime_, Int nadv_, Int nbot_shoc_, Int ntop_shoc_) :
     ShocTestGridDataBase({{ shcol_ }, { shcol_, nlev_ }, { shcol_, nlevi_ }, { shcol_, num_qtracers_ }, { shcol_, nlev_, num_qtracers_ }, { nlev_ }},
                     {{ &host_dx, &host_dy, &wthl_sfc, &wqw_sfc, &uw_sfc, &vw_sfc, &uw_sfc_pert, &vw_sfc_pert, &phis, &pblh },
-                     { &thv, &zt_grid, &pres, &pdel, &w_field, &inv_exner, &host_dse, &tke, &thetal,
+                     { &thv, &zt_grid, &pres, &pseudo_density, &w_field, &inv_exner, &host_dse, &tke, &thetal,
                        &qw, &u_wind, &v_wind, &wthv_sec, &tkh, &tk, &shoc_ql, &um_pert, &vm_pert, &shoc_cldfrac,
                        &shoc_mix, &isotropy, &w_sec, &wqls_sec, &brunt, &shoc_ql2 },
                      { &zi_grid, &presi, &thl_sec, &qw_sec, &qwthl_sec, &wthl_sec,
@@ -798,7 +798,7 @@ struct ShocMainData : public ShocTestGridDataBase {
       const auto nlev_offset = i * nlev;
       const auto nlevi_offset = i * nlevi;
       for (auto k = decltype(nlev){0}; k < nlev; ++k) {
-        pdel[nlev_offset + k] = std::abs(presi[nlevi_offset + k] - presi[nlevi_offset + k+1]);
+        pseudo_density[nlev_offset + k] = std::abs(presi[nlevi_offset + k] - presi[nlevi_offset + k+1]);
         inv_exner[nlev_offset + k] = pow(pres[nlev_offset + k]/consts::P0.value, consts::Rair.value/consts::Cpair.value);
         host_dse[nlev_offset + k] = consts::Cpair.value * inv_exner[nlev_offset + k] * thv[nlev_offset + k] +
           consts::gravit.value * zt_grid[nlev_offset + k];
@@ -1053,7 +1053,7 @@ void check_tke_host(Int shcol, Int nlev, Real* tke);
 void linear_interp_host(Real* x1, Real* x2, Real* y1, Real* y2, Int km1, Int km2, Int ncol, Real minthresh);
 void clipping_diag_third_shoc_moments_host(Int nlevi, Int shcol, Real *w_sec_zi,
                                         Real *w3);
-void shoc_energy_integrals_host(Int shcol, Int nlev, Real *host_dse, Real *pdel,
+void shoc_energy_integrals_host(Int shcol, Int nlev, Real *host_dse, Real *pseudo_density,
                              Real *rtm, Real *rcm, Real *u_wind, Real *v_wind,
                              Real *se_int, Real *ke_int, Real *wv_int, Real *wl_int);
 void compute_brunt_shoc_length_host(Int nlev, Int nlevi, Int shcol, Real* dz_zt, Real* thv,
@@ -1117,7 +1117,7 @@ void assemble_shoc_shear_strain3d_host(Int shcol, Int nlev,
 
 int shoc_init_host(Int nlev, Real* pref_mid, Int nbot_shoc, Int ntop_shoc);
 Int shoc_main_host(Int shcol, Int nlev, Int nlevi, Real dtime, Int nadv, Int npbl, Real* host_dx, Real* host_dy, Real* thv,
-                Real* zt_grid, Real* zi_grid, Real* pres, Real* presi, Real* pdel, Real* wthl_sfc, Real* wqw_sfc,
+                Real* zt_grid, Real* zi_grid, Real* pres, Real* presi, Real* pseudo_density, Real* wthl_sfc, Real* wqw_sfc,
                 Real* uw_sfc, Real* vw_sfc, Real* uw_sfc_pert, Real* vw_sfc_pert, Real* wtracer_sfc, Int num_qtracers, Real* w_field, Real* inv_exner,
                 Real* phis, Real* host_dse, Real* tke, Real* thetal, Real* qw, Real* u_wind, Real* v_wind,
                 Real* qtracers, Real* wthv_sec, Real* tkh, Real* tk, Real* shoc_ql, Real* um_pert, Real* vm_pert, Real* shoc_cldfrac, Real* pblh,
@@ -1135,7 +1135,7 @@ void pblintd_surf_temp_host(Int shcol, Int nlev, Int nlevi, Real* z, Real* ustar
 void pblintd_check_pblh_host(Int shcol, Int nlev, Int nlevi, Int npbl, Real* z, Real* ustar, bool* check, Real* pblh);
 
 void pblintd_host(Int shcol, Int nlev, Int nlevi, Int npbl, Real* z, Real* zi, Real* thl, Real* ql, Real* q, Real* u, Real* v, Real* ustar, Real* obklen, Real* kbfs, Real* cldn, Real* pblh);
-void shoc_grid_host(Int shcol, Int nlev, Int nlevi, Real* zt_grid, Real* zi_grid, Real* pdel, Real* dz_zt, Real* dz_zi, Real* rho_zt);
+void shoc_grid_host(Int shcol, Int nlev, Int nlevi, Real* zt_grid, Real* zi_grid, Real* pseudo_density, Real* dz_zt, Real* dz_zi, Real* rho_zt);
 void eddy_diffusivities_host(Int nlev, Int shcol, Real* pblh, Real* zt_grid, Real* tabs, Real* shoc_mix, Real* sterm_zt, Real* isotropy,
                           Real* tke, Real* tkh, Real* tk);
 void shoc_tke_host(Int shcol, Int nlev, Int nlevi, Real dtime, bool shoc_1p5tke, Real* wthv_sec, Real* shoc_mix, Real* dz_zi, Real* dz_zt, Real* pres,

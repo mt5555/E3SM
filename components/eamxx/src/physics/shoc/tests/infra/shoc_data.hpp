@@ -25,7 +25,7 @@ struct FortranData {
   // In
   Real dtime;
   Array1 host_dx, host_dy;
-  Array2 zt_grid, zi_grid, pres, presi, pdel, thv, w_field;
+  Array2 zt_grid, zi_grid, pres, presi, pseudo_density, thv, w_field;
   Array1 wthl_sfc, wqw_sfc, uw_sfc, vw_sfc, uw_sfc_pert, vw_sfc_pert;
   Array2 wtracer_sfc, inv_exner;
   Array1 phis;

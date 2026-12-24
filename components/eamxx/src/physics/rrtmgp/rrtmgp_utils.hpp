@@ -14,15 +14,13 @@ namespace rrtmgp {
 // proper units. I.e., pressure at level interfaces should be in Pa,
 // fluxes in W m-2, Cpair in J kg-1 K-1, gravit in m s-2. This will give
 // heating in units of K s-1.
-// TODO: we should probably update this to use the pseudo-density pdel instead
-// of approximating pdel by differencing the level interface pressures.
-// We are leaving this for the time being for consistency with SCREAMv0,
-// from which this code was directly ported.
+// The layer mass pseudo_density (Pa) is an input. Do not replace it with
+// differences of the interface pressures, which are not a mass in general.
 template<class View1, class View2, class View3, class View4>
 void compute_heating_rate (
   View1 const &flux_up,
   View2 const &flux_dn,
-  View3 const &pdel   ,
+  View3 const &pseudo_density,
   View4 const &heating_rate)
 {
   using physconst = scream::physics::Constants<Real>;
@@ -33,7 +31,7 @@ void compute_heating_rate (
     heating_rate(icol,ilay) = (
       flux_up(icol,ilay+1) - flux_up(icol,ilay) -
       flux_dn(icol,ilay+1) + flux_dn(icol,ilay)
-                               ) * physconst::gravit.value / (physconst::Cpair.value * pdel(icol,ilay));
+                               ) * physconst::gravit.value / (physconst::Cpair.value * pseudo_density(icol,ilay));
                                   ));
 }
 

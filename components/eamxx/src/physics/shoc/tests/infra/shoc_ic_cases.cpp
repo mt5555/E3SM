@@ -52,7 +52,7 @@ void flip_vertically(FortranData& d)
   flip_vertically(d.zi_grid);
   flip_vertically(d.pres);
   flip_vertically(d.presi);
-  flip_vertically(d.pdel);
+  flip_vertically(d.pseudo_density);
   flip_vertically(d.w_field);
   flip_vertically(d.inv_exner);
   flip_vertically(d.host_dse);
@@ -201,7 +201,7 @@ FortranData::Ptr make_standard(const Int shcol, Int nlev, Int num_qtracers) {
 
     // Compute pressure differences and host_dse * exner.
     for (Int k = 0; k < nlev; ++k) {
-      d.pdel(i, k) = std::abs(d.presi(i, k+1) - d.presi(i, k));
+      d.pseudo_density(i, k) = std::abs(d.presi(i, k+1) - d.presi(i, k));
       d.inv_exner(i, k) = 1/pow(d.pres(i, k)/consts::P0.value, consts::Rair.value/consts::Cpair.value);
       d.host_dse(i, k) = consts::Cpair.value * d.thv(i, k)/d.inv_exner(i, k) +
                          consts::gravit.value * d.zt_grid(i, k);

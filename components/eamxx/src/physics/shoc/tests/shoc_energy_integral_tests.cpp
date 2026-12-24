@@ -41,7 +41,7 @@ struct UnitWrap::UnitTest<D>::TestShocEnergyInt : public UnitWrap::UnitTest<D>::
     // Define host model dry static energy [J kg-1]
     static constexpr Real host_dse[nlev] = {350e3, 325e3, 315e3, 310e3, 300e3};
     // Defin the pressure difference [Pa]
-    static constexpr Real pdel[nlev]={100e2, 75e2, 50e2, 25e2, 10e2};
+    static constexpr Real pseudo_density[nlev]={100e2, 75e2, 50e2, 25e2, 10e2};
     // Define zonal wind on nlev grid [m/s]
     static constexpr Real u_wind[nlev] = {-4, -4, -3, -1, -2};
     // Define meridional wind on nlev grid [m/s]
@@ -73,7 +73,7 @@ struct UnitWrap::UnitTest<D>::TestShocEnergyInt : public UnitWrap::UnitTest<D>::
         SDS.rtm[offset] = rtm[n];
 
         // convert to Pa
-        SDS.pdel[offset] = pdel[n];
+        SDS.pseudo_density[offset] = pseudo_density[n];
 
         // Increase winds with increasing columns
         SDS.u_wind[offset] = (1.0+s)*u_wind[n];

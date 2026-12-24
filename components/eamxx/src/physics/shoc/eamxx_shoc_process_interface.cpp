@@ -400,7 +400,7 @@ void SHOCMacrophysics::initialize_impl (const RunType run_type)
   input.zi_grid     = shoc_preprocess.zi_grid;
   input.pres        = p_mid;
   input.presi       = p_int;
-  input.pdel        = pseudo_density;
+  input.pseudo_density = pseudo_density;
   input.thv         = shoc_preprocess.thv;
   input.w_field     = shoc_preprocess.wm_zt;
   input.wthl_sfc    = shoc_preprocess.wpthlp_sfc;

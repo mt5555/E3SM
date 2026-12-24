@@ -436,7 +436,7 @@ struct Functions
     const Real& dt,
     const uview_2d<const Real>& taucd,
     const uview_1d<const Real>& pint,
-    const uview_1d<const Real>& pdel,
+    const uview_1d<const Real>& pseudo_density,
     const uview_1d<const Real>& u,
     const uview_1d<const Real>& v,
     // Inputs/Outputs

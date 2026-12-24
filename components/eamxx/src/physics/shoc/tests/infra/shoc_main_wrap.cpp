@@ -19,7 +19,7 @@ Int shoc_main(FortranData& d) {
   return shoc_main_host((int)d.shcol, (int)d.nlev, (int)d.nlevi, d.dtime, (int)d.nadv,
                         npbl, d.host_dx.data(), d.host_dy.data(),
                         d.thv.data(), d.zt_grid.data(), d.zi_grid.data(), d.pres.data(),
-                        d.presi.data(), d.pdel.data(), d.wthl_sfc.data(),
+                        d.presi.data(), d.pseudo_density.data(), d.wthl_sfc.data(),
                         d.wqw_sfc.data(), d.uw_sfc.data(), d.vw_sfc.data(),
                         d.uw_sfc_pert.data(), d.vw_sfc_pert.data(),
                         d.wtracer_sfc.data(), (int)d.num_qtracers,
@@ -138,7 +138,7 @@ void gen_plot_script(const std::vector<std::shared_ptr<FortranData> >& data,
       "        grids  = [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,\n"
       "                  1,  1,  1,  1,  0,  1,  1 , 1,  0,  0,  0,  0 , 0  ]\n"
       "        zs = s['zt_grid'][0], s['zi_grid'][0]\n"
-      "        fields = ['pres', 'presi', 'pdel', 'thv', 'thetal', 'shoc_ql',\n"
+      "        fields = ['pres', 'presi', 'pseudo_density', 'thv', 'thetal', 'shoc_ql',\n"
       "                  'qw', 'u_wind', 'v_wind', 'w_field', 'tke', 'tkh',\n"
       "                  'shoc_mix', 'isotropy', 'wtke_sec', 'uw_sec', 'vw_sec', 'wthl_sec',\n"
       "                  'wqw_sec', 'w_sec', 'thl_sec', 'qw_sec',\n"
@@ -175,7 +175,7 @@ void gen_plot_script(const std::vector<std::shared_ptr<FortranData> >& data,
       WRITE_FIELD(zi_grid);
       WRITE_FIELD(pres);
       WRITE_FIELD(presi);
-      WRITE_FIELD(pdel);
+      WRITE_FIELD(pseudo_density);
       WRITE_FIELD(thv);
       WRITE_FIELD(thetal);
       WRITE_FIELD(shoc_ql);

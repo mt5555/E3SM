@@ -123,7 +123,7 @@ struct MomentumEnergyConservationData : public PhysicsTestData {
   Int ncol;
   Int *tend_level;
   Real dt;
-  Real *taucd, *pint, *pdel, *u, *v;
+  Real *taucd, *pint, *pseudo_density, *u, *v;
   GwCommonInit init;
 
   // Inputs/Outputs
@@ -139,7 +139,7 @@ struct MomentumEnergyConservationData : public PhysicsTestData {
     {
       {&taucd},
       {&pint},
-      {&pdel, &u, &v, &utgw, &vtgw, &ttgw, &dudt, &dvdt, &dsdt}
+      {&pseudo_density, &u, &v, &utgw, &vtgw, &ttgw, &dudt, &dvdt, &dsdt}
     },
     {
       {&tend_level}

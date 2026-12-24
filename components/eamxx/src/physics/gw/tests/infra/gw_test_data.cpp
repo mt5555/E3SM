@@ -274,7 +274,7 @@ void momentum_energy_conservation(MomentumEnergyConservationData& d)
   ekat::host_to_device({d.tend_level}, d.ncol, one_d_ints_in);
   std::vector<int> dim2_sizes(10, d.init.pver);
   dim2_sizes[0] += 1; // pint
-  ekat::host_to_device({d.pint, d.pdel, d.u, d.v, d.dudt, d.dvdt, d.dsdt, d.utgw, d.vtgw, d.ttgw},
+  ekat::host_to_device({d.pint, d.pseudo_density, d.u, d.v, d.dudt, d.dvdt, d.dsdt, d.utgw, d.vtgw, d.ttgw},
                        std::vector<int>(10, d.ncol),
                        dim2_sizes,
                        two_d_reals_in);
@@ -285,7 +285,7 @@ void momentum_energy_conservation(MomentumEnergyConservationData& d)
   const auto tend_level = one_d_ints_in[0];
 
   const auto pint = two_d_reals_in[0];
-  const auto pdel = two_d_reals_in[1];
+  const auto pseudo_density = two_d_reals_in[1];
   const auto u    = two_d_reals_in[2];
   const auto v    = two_d_reals_in[3];
   const auto dudt = two_d_reals_in[4];
@@ -312,7 +312,7 @@ void momentum_energy_conservation(MomentumEnergyConservationData& d)
     // Get single-column subviews of all inputs, shouldn't need any i-indexing
     // after this.
     const auto pint_c  = ekat::subview(pint, col);
-    const auto pdel_c  = ekat::subview(pdel, col);
+    const auto pseudo_density_c = ekat::subview(pseudo_density, col);
     const auto u_c     = ekat::subview(u, col);
     const auto v_c     = ekat::subview(v, col);
     const auto dudt_c  = ekat::subview(dudt, col);
@@ -330,7 +330,7 @@ void momentum_energy_conservation(MomentumEnergyConservationData& d)
       dt,
       taucd_c,
       pint_c,
-      pdel_c,
+      pseudo_density_c,
       u_c,
       v_c,
       dudt_c,

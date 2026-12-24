@@ -993,7 +993,7 @@ struct Functions {
     const Int& cldtop_klev, // cloud top level index (sentinel -1 when inactive)
     const uview_1d<const Real>& state_pmid, // physics state mid-point pressure
     const uview_1d<const Real>& state_pint, // physics state interface pressure
-    const uview_1d<const Real>& state_pdel, // physics state pressure thickness
+    const uview_1d<const Real>& state_pseudo_density, // physics state pressure thickness
     const uview_1d<const Real>& state_s, // physics state dry static energy
     const uview_1d<const Real>& state_q, // physics state specific humidity
     const uview_1d<const Real>& state_u, // physics state u momentum
