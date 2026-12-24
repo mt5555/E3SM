@@ -277,9 +277,9 @@ void MAMMicrophysics::run_microphysics_kernels(const double dt, const double ecc
   const auto& sfc_temperature =
       get_field_in("surf_radiative_T").get_view<const Real *>();
 
-  // Surface pressure [Pa]
-  const auto& sfc_pressure =
-      get_field_in("ps").get_view<const Real *>();
+  // Pressure at interfaces [Pa]; the last one is the surface pressure
+  const auto& p_int =
+      get_field_in("p_int").get_view<const Real **>();
 
   // Constituent fluxes of gas and aerosol species
   const auto& constituent_fluxes =
@@ -374,7 +374,7 @@ void MAMMicrophysics::run_microphysics_kernels(const double dt, const double ecc
         sfc_temperature(icol),         // surface temperature [K]
         air_temp,         // surface air temperature [K]
         tv,               // potential temperature [K]
-        sfc_pressure(icol),     // surface pressure [Pa]
+        p_int(icol,nlev),       // surface pressure [Pa]
         pressure_10m,     // 10-meter pressure [Pa]
         spec_hum,         // specific humidity [kg/kg]
         wind_speed,       // 10-meter wind speed [m/s]

@@ -20,14 +20,15 @@ namespace cosp {
  */
 
 // Water vapor continuum emissivity of one layer at 10.47 microns (the dem_wv loop in
-// icarus_subcolumn), following Schwarzkopf and Ramaswamy (JGR 1999)
+// icarus_subcolumn), following Schwarzkopf and Ramaswamy (JGR 1999). The layer mass
+// comes from pseudo_density; the Fortran takes it from the interface pressure difference.
 template <typename S, typename D>
 KOKKOS_INLINE_FUNCTION
-S Functions<S,D>::icarus_dem_wv(const S pfull, const S phalf_top, const S phalf_bot,
+S Functions<S,D>::icarus_dem_wv(const S pfull, const S pseudo_density,
                                 const S qv, const S at)
 {
   const S press  = pfull*S(10);
-  const S dpress = (phalf_bot - phalf_top)*10;
+  const S dpress = pseudo_density*10;
   const S atmden = dpress/(C::grav*S(100));
   const S rvh20  = qv*C::amd/C::amw;
   const S wk     = rvh20*C::avo*atmden/C::amd;
@@ -59,11 +60,11 @@ S Functions<S,D>::icarus_tb(const S flux)
 // Per-point part of icarus_subcolumn: tropopause, clear-sky TOA flux and brightness
 // temperature, and the minimum cloud brightness flux
 template <typename S, typename D>
-template <typename VQ, typename VA, typename VP, typename VPH>
+template <typename VQ, typename VA, typename VP, typename VDP>
 KOKKOS_INLINE_FUNCTION
 typename Functions<S,D>::IcarusPoint
 Functions<S,D>::icarus_point(const int nlev, const S skt, const S emsfc_lw, const VQ& qv,
-                             const VA& at, const VP& pfull, const VPH& phalf)
+                             const VA& at, const VP& pfull, const VDP& pseudo_density)
 {
   IcarusPoint pt;
 
@@ -90,7 +91,7 @@ Functions<S,D>::icarus_point(const int nlev, const S skt, const S emsfc_lw, cons
   S flux = 0, trans = 1;
   for (int k = 0; k < nlev; ++k) {
     const S bb     = icarus_bb(at(k));
-    const S dem_wv = icarus_dem_wv(pfull(k), phalf(k), phalf(k+1), qv(k), at(k));
+    const S dem_wv = icarus_dem_wv(pfull(k), pseudo_density(k), qv(k), at(k));
     flux  = flux + dem_wv*bb*trans;
     trans = trans*(1 - dem_wv);
   }
@@ -108,12 +109,12 @@ Functions<S,D>::icarus_point(const int nlev, const S skt, const S emsfc_lw, cons
 // Outputs the subcolumn optical depth and cloud-top pressure (Pa) as ISCCP would see
 // them (R_UNDEF if clear or not sunlit), and the all-sky brightness temperature.
 template <typename S, typename D>
-template <typename VT, typename VE, typename VQ, typename VA, typename VP, typename VPH>
+template <typename VT, typename VE, typename VQ, typename VA, typename VP, typename VDP>
 KOKKOS_INLINE_FUNCTION
 void Functions<S,D>::icarus_subcolumn(const int nlev, const int sunlit, const IcarusPoint& pt,
                                       const VT& dtau, const VE& dem, const S skt,
                                       const S emsfc_lw, const VQ& qv, const VA& at,
-                                      const VP& pfull, const VPH& phalf,
+                                      const VP& pfull, const VDP& pseudo_density,
                                       S& boxtau, S& boxptop, S& boxttop)
 {
   constexpr S tauchk = C::isccp_tauchk;
@@ -126,7 +127,7 @@ void Functions<S,D>::icarus_subcolumn(const int nlev, const int sunlit, const Ic
   S fluxtop = 0, trans = 1;
   for (int k = 0; k < nlev; ++k) {
     const S bb     = icarus_bb(at(k));
-    const S dem_wv = icarus_dem_wv(pfull(k), phalf(k), phalf(k+1), qv(k), at(k));
+    const S dem_wv = icarus_dem_wv(pfull(k), pseudo_density(k), qv(k), at(k));
     const S demk   = dem(k) == 0 ? dem_wv : 1 - (1 - dem(k))*(1 - dem_wv);
     fluxtop = fluxtop + demk*bb*trans;
     trans   = trans*(1 - demk);

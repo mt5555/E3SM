@@ -122,9 +122,6 @@ MAMMicrophysics::create_requests()
   // Surface geopotential [m2/s2]
   add_field<Required>("phis", scalar2d, m2 / s2, grid_name);
 
-  // Surface pressure [Pa]
-  add_field<Required>("ps", scalar2d, Pa, grid_name);
-
   // U and V components of the wind[m/s]
   add_field<Required>("horiz_winds", vector3d, m / s, grid_name);
 
@@ -641,7 +638,6 @@ void MAMMicrophysics::initialize_impl(const RunType run_type) {
       {"precip_ice_surf_mass", {-1e10, 1e10}},  // FIXME
       {"precip_liq_surf_mass", {-1e10, 1e10}},  // FIXME
       {"precip_total_tend", {-1e10, 1e10}},     // FIXME
-      {"ps", {-1e10, 1e10}},                    // FIXME
       {"sfc_alb_dir_vis", {-1e10, 1e10}},       // FIXME
       {"snow_depth_land", {-1e10, 1e10}},       // FIXME
       {"surf_radiative_T", {-1e10, 1e10}},      // FIXME

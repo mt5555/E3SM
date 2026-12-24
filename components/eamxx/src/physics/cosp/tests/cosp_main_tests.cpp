@@ -95,7 +95,9 @@ int run_cxx_and_compare (const CospInputs& in, const double emsfc_lw, const Cosp
            misr("misr", ncol, C::ntau, C::nhgt);
   F::cosp_main(ncol, COSP_TEST_NSUBCOL, nlev, emsfc_lw, sunlit, to_device<dview_1d>(in.skt, "skt"),
                to_device<dview_2d>(in.T_mid, "T_mid"), to_device<dview_2d>(in.p_mid, "p_mid"),
-               to_device<dview_2d>(in.p_int, "p_int"), to_device<dview_2d>(in.z_mid, "z_mid"),
+               to_device<dview_2d>(in.p_int, "p_int"),
+               to_device<dview_2d>(make_pseudo_density(in.p_int), "pseudo_density"),
+               to_device<dview_2d>(in.z_mid, "z_mid"),
                to_device<dview_2d>(in.qv, "qv"), to_device<dview_2d>(in.qc, "qc"),
                to_device<dview_2d>(in.qi, "qi"), to_device<dview_2d>(in.cldfrac, "cldfrac"),
                to_device<dview_2d>(in.reff_qc, "reff_qc"),

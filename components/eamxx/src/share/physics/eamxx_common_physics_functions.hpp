@@ -624,6 +624,25 @@ struct PhysicsFunctions
                                const InputProviderZ& z_int,
                                const view_1d<ScalarT, MT>& z_mid);
 
+  //-----------------------------------------------------------------------------------------------//
+  // Determines the hydrostatic pressure on interfaces from the layer masses:
+  //   pi_int(k) = p_top + sum_{l<k} pseudo_density(l)
+  // where
+  //   pseudo_density is the layer mass times gravity, [Pa]
+  //   p_top          is the pressure at the model top, [Pa]
+  // This is a mass coordinate (the weight of the air above, per unit area). Use it, and not p_int,
+  // where a formula needs a mass coordinate or its logarithm. The dynamics interface builds p_int
+  // with the same column scan.
+  // The caller must use a policy from TeamPolicyFactory::get_thread_range_parallel_scan_team_policy.
+  //-----------------------------------------------------------------------------------------------//
+  template<typename ScalarT, typename InputProviderDP, typename MT = ekat::ManagedMemoryTrait>
+  KOKKOS_INLINE_FUNCTION
+  static void calculate_pi_int (const MemberType& team,
+                                const int num_levs,
+                                const InputProviderDP& pseudo_density,
+                                const Real p_top,
+                                const view_1d<ScalarT, MT>& pi_int);
+
 }; // struct PhysicsFunctions
 
 } // namespace scream

@@ -419,6 +419,7 @@ void Cosp::run_cxx ()
                 get_field_in("T_mid").get_view<const Real**>(),
                 get_field_in("p_mid").get_view<const Real**>(),
                 get_field_in("p_int").get_view<const Real**>(),
+                get_field_in("pseudo_density").get_view<const Real**>(),
                 m_z_mid.get_view<const Real**>(),
                 get_field_in("qv").get_view<const Real**>(),
                 get_field_in("qc").get_view<const Real**>(),

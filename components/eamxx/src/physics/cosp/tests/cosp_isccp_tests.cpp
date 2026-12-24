@@ -47,7 +47,7 @@ TEST_CASE("cosp_isccp_bfb", "[cosp]")
                   boxptop_f.data(), boxttop_f.data(), fq_f.data(), cldarea_f.data());
 
     // C++
-    auto phalf_d = to_device<dview_2d>(phalf, "phalf");
+    auto dp_d    = to_device<dview_2d>(make_pseudo_density(phalf), "pseudo_density");
     auto pfull_d = to_device<dview_2d>(pfull, "pfull");
     auto at_d    = to_device<dview_2d>(at,    "at");
     auto qv_d    = to_device<dview_2d>(qv,    "qv");
@@ -69,12 +69,12 @@ TEST_CASE("cosp_isccp_bfb", "[cosp]")
       auto q  = Kokkos::subview(qv_d,    j, Kokkos::ALL);
       auto t  = Kokkos::subview(at_d,    j, Kokkos::ALL);
       auto pf = Kokkos::subview(pfull_d, j, Kokkos::ALL);
-      auto ph = Kokkos::subview(phalf_d, j, Kokkos::ALL);
-      const auto pt = F::icarus_point(nlev, skt_d(j), emsfc_lw, q, t, pf, ph);
+      auto dp = Kokkos::subview(dp_d,    j, Kokkos::ALL);
+      const auto pt = F::icarus_point(nlev, skt_d(j), emsfc_lw, q, t, pf, dp);
       for (int i = 0; i < ncol; ++i) {
         auto dt = Kokkos::subview(dtau_d, j, i, Kokkos::ALL);
         auto de = Kokkos::subview(dem_d,  j, i, Kokkos::ALL);
-        F::icarus_subcolumn(nlev, sunlit_d(j), pt, dt, de, skt_d(j), emsfc_lw, q, t, pf, ph,
+        F::icarus_subcolumn(nlev, sunlit_d(j), pt, dt, de, skt_d(j), emsfc_lw, q, t, pf, dp,
                             boxtau_d(j,i), boxptop_d(j,i), boxttop_d(j,i));
       }
       auto bt = Kokkos::subview(boxtau_d,  j, Kokkos::ALL);

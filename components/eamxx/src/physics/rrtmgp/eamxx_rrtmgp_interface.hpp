@@ -254,6 +254,32 @@ static void compute_broadband_surface_fluxes(
 }
 
 /*
+ * Column amount of dry air [molecules/cm^2] for the gas optics, from the layer mass. This is
+ * the formula of get_col_dry in GasOpticsRRTMGPK, which instead takes the layer mass from the
+ * difference of the interface pressures.
+ */
+static void compute_col_dry(
+  const int ncol, const int nlay,
+  const creal2dk &pseudo_density, const gas_concs_t &gas_concs, const real2dk &col_dry)
+{
+  using const_t = rrtmgp_constants<RealT>;
+  const RealT m_dry  = const_t::m_dry;
+  const RealT m_h2o  = const_t::m_h2o;
+  const RealT avogad = const_t::avogad;
+  const RealT grav   = const_t::grav;
+
+  auto vmr_h2o = pool_t::template alloc<RealT>(ncol, nlay);
+  gas_concs.get_vmr("h2o", vmr_h2o);
+  TIMED_KERNEL(FLATTEN_MD_KERNEL2(ncol, nlay, icol, ilay,
+    // Get average mass of moist air per mole of moist air
+    const RealT fact  = 1. / (1.+vmr_h2o(icol,ilay));
+    const RealT m_air = (m_dry + m_h2o * vmr_h2o(icol,ilay)) * fact;
+    col_dry(icol,ilay) = 10. * pseudo_density(icol,ilay) * avogad * fact/(1000.*m_air*100.*grav);
+  ));
+  pool_t::dealloc(vmr_h2o);
+}
+
+/*
  * Main driver code to run RRTMGP.
  * The input logger is in charge of outputing info to
  * screen and/or to file (or neither), depending on how it was set up.
@@ -261,6 +287,7 @@ static void compute_broadband_surface_fluxes(
 static void rrtmgp_main(
   const int ncol, const int nlay,
   const creal2dk &p_lay, const creal2dk &t_lay, const creal2dk &p_lev, const creal2dk &t_lev,
+  const creal2dk &pseudo_density,
   gas_concs_t &gas_concs,
   const creal2dk &sfc_alb_dir, const creal2dk &sfc_alb_dif, const real1dk &mu0,
   const real2dk &lwp, const real2dk &iwp, const creal2dk &rel, const creal2dk &rei, const real2dk &cldfrac,
@@ -441,10 +468,14 @@ static void rrtmgp_main(
   check_range_k(clouds_sw.tau,  0, std::numeric_limits<RealT>::max(), "rrtmgp_main:clouds_sw.tau");
 #endif
 
+  // Dry air column amounts
+  auto col_dry = pool_t::template alloc<RealT>(ncol, nlay);
+  compute_col_dry(ncol, nlay, pseudo_density, gas_concs, col_dry);
+
   // Do shortwave
   rrtmgp_sw(
     ncol, nlay,
-    *k_dist_sw_k, p_lay, t_lay, p_lev, t_lev, gas_concs,
+    *k_dist_sw_k, p_lay, t_lay, p_lev, t_lev, col_dry, gas_concs,
     sfc_alb_dir, sfc_alb_dif, mu0, aerosol_sw, clouds_sw_gpt,
     fluxes_sw, clnclrsky_fluxes_sw, clrsky_fluxes_sw, clnsky_fluxes_sw,
     tsi_scaling, logger,
@@ -454,11 +485,13 @@ static void rrtmgp_main(
   // Do longwave
   rrtmgp_lw(
     ncol, nlay,
-    *k_dist_lw_k, p_lay, t_lay, p_lev, t_lev, gas_concs,
+    *k_dist_lw_k, p_lay, t_lay, p_lev, t_lev, col_dry, gas_concs,
     aerosol_lw, clouds_lw_gpt,
     fluxes_lw, clnclrsky_fluxes_lw, clrsky_fluxes_lw, clnsky_fluxes_lw,
     extra_clnclrsky_diag, extra_clnsky_diag
             );
+
+  pool_t::dealloc(col_dry);
 
   pool_t::dealloc(sw_band2gpt_mem);
   pool_t::dealloc(sw_gpt2band_mem);
@@ -515,6 +548,7 @@ static void rrtmgp_sw(
   const int ncol, const int nlay,
   gas_optics_t &k_dist,
   const creal2dk &p_lay, const creal2dk &t_lay, const creal2dk &p_lev, const creal2dk &t_lev,
+  const real2dk &col_dry,
   gas_concs_t &gas_concs,
   const creal2dk &sfc_alb_dir, const creal2dk &sfc_alb_dif, const real1dk &mu0,
   optical_props2_t &aerosol, optical_props2_t &clouds,
@@ -592,6 +626,7 @@ static void rrtmgp_sw(
 
   auto p_lay_day = pool_t::template alloc<RealT>(nday, nlay);
   auto t_lay_day = pool_t::template alloc<RealT>(nday, nlay);
+  auto col_dry_day = pool_t::template alloc<RealT>(nday, nlay);
   auto vmr_day = pool_t::template alloc<RealT>(nday, nlay);
   auto t_lay_limited = pool_t::template alloc<RealT>(nday, nlay);
 
@@ -648,6 +683,7 @@ static void rrtmgp_sw(
   TIMED_KERNEL(FLATTEN_MD_KERNEL2(nday, nlay, iday, ilay,
     p_lay_day(iday,ilay) = p_lay(dayIndices(iday),ilay);
     t_lay_day(iday,ilay) = t_lay(dayIndices(iday),ilay);
+    col_dry_day(iday,ilay) = col_dry(dayIndices(iday),ilay);
   ));
   TIMED_KERNEL(FLATTEN_MD_KERNEL2(nday, nlay+1, iday, ilev,
     p_lev_day(iday,ilev) = p_lev(dayIndices(iday),ilev);
@@ -723,9 +759,9 @@ static void rrtmgp_sw(
     val |= p_lay(0, 0) < p_lay(0, nlay-1);
   }, Kokkos::LOr<bool>(top_at_1));
 
-  k_dist.gas_optics(nday, nlay, top_at_1, p_lay_day, p_lev_day, t_lay_limited, gas_concs_day, col_gas, optics, toa_flux);
+  k_dist.gas_optics(nday, nlay, top_at_1, p_lay_day, p_lev_day, t_lay_limited, gas_concs_day, col_gas, optics, toa_flux, col_dry_day);
   if (extra_clnsky_diag) {
-    k_dist.gas_optics(nday, nlay, top_at_1, p_lay_day, p_lev_day, t_lay_limited, gas_concs_day, col_gas, optics_no_aerosols, toa_flux);
+    k_dist.gas_optics(nday, nlay, top_at_1, p_lay_day, p_lev_day, t_lay_limited, gas_concs_day, col_gas, optics_no_aerosols, toa_flux, col_dry_day);
   }
 
 #ifdef SCREAM_RRTMGP_DEBUG
@@ -808,6 +844,7 @@ static void rrtmgp_sw(
 
   pool_t::dealloc(p_lay_day);
   pool_t::dealloc(t_lay_day);
+  pool_t::dealloc(col_dry_day);
   pool_t::dealloc(vmr_day);
   pool_t::dealloc(t_lay_limited);
 
@@ -863,6 +900,7 @@ static void rrtmgp_lw(
   const int ncol, const int nlay,
   gas_optics_t &k_dist,
   const creal2dk &p_lay, const creal2dk &t_lay, const creal2dk &p_lev, const creal2dk &t_lev,
+  const real2dk &col_dry,
   gas_concs_t &gas_concs,
   optical_props1_t &aerosol, optical_props1_t &clouds,
   fluxes_t &fluxes, fluxes_broadband_t &clnclrsky_fluxes, fluxes_broadband_t &clrsky_fluxes, fluxes_broadband_t &clnsky_fluxes,
@@ -977,9 +1015,9 @@ static void rrtmgp_lw(
   limit_to_bounds_k(t_lev, k_dist_lw_k->get_temp_min(), k_dist_lw_k->get_temp_max(), t_lev_limited);
 
   // Do gas optics
-  k_dist.gas_optics(ncol, nlay, top_at_1, p_lay, p_lev, t_lay_limited, t_sfc, gas_concs, col_gas, optics, lw_sources, view_t<RealT**>(), t_lev_limited);
+  k_dist.gas_optics(ncol, nlay, top_at_1, p_lay, p_lev, t_lay_limited, t_sfc, gas_concs, col_gas, optics, lw_sources, col_dry, t_lev_limited);
   if (extra_clnsky_diag) {
-    k_dist.gas_optics(ncol, nlay, top_at_1, p_lay, p_lev, t_lay_limited, t_sfc, gas_concs, col_gas, optics_no_aerosols, lw_sources, view_t<RealT**>(), t_lev_limited);
+    k_dist.gas_optics(ncol, nlay, top_at_1, p_lay, p_lev, t_lay_limited, t_sfc, gas_concs, col_gas, optics_no_aerosols, lw_sources, col_dry, t_lev_limited);
   }
 
 #ifdef SCREAM_RRTMGP_DEBUG

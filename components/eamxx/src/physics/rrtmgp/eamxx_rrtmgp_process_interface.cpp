@@ -1055,7 +1055,7 @@ void RRTMGPRadiation::run_impl (const double dt) {
       TIMED_KERNEL(
       interface_t::rrtmgp_main(
         ncol, m_nlay,
-        p_lay_k, t_lay_k, p_lev_k, t_lev_k,
+        p_lay_k, t_lay_k, p_lev_k, t_lev_k, p_del_k,
         m_gas_concs_k,
         sfc_alb_dir_k, sfc_alb_dif_k, mu0_k,
         lwp_k, iwp_k, rel_k, rei_k, cldfrac_tot_k,

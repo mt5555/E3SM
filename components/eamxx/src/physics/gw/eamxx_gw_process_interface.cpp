@@ -294,6 +294,9 @@ void GWDrag::run_impl (const double dt) {
     team.team_barrier();
     PF::calculate_z_mid(team, nlev_mid, z_int_i, z_mid_i);
     team.team_barrier();
+    // hydrostatic pressure on interfaces; the next kernel takes its log in place
+    auto p_int_log_i = ekat::subview(loc_p_int_log, i);
+    PF::calculate_pi_int(team, nlev_mid, p_del_i, loc_p_int(i,0), p_int_log_i);
   });
   //----------------------------------------------------------------------------
   // miscellaneous calculations
@@ -301,13 +304,13 @@ void GWDrag::run_impl (const double dt) {
     const Int i = team.league_rank();
     const auto T_mid_i = ekat::subview(loc_T_mid, i);
     const auto p_del_i = ekat::subview(loc_p_del, i);
-    const auto p_int_i = ekat::subview(loc_p_int, i);
     Kokkos::parallel_for(Kokkos::TeamVectorRange(team, nlev_mid), [&] (const int k) {
       loc_dse(i,k) = PF::calculate_dse(T_mid_i(k),loc_z_mid(i,k),loc_phis(i));
       loc_p_del_rcp(i,k) = 1.0/p_del_i(k);
     });
     Kokkos::parallel_for(Kokkos::TeamVectorRange(team, nlev_int), [&] (const int k) {
-      loc_p_int_log(i,k) = Kokkos::log(p_int_i(k));
+      // GW uses differences of ln(p) as log-pressure heights: use the hydrostatic pressure
+      loc_p_int_log(i,k) = Kokkos::log(loc_p_int_log(i,k));
     });
   });
   //----------------------------------------------------------------------------
@@ -478,7 +481,7 @@ void GWDrag::run_impl (const double dt) {
 
       // Momentum & energy conservation for convective tendencies
       GWF::momentum_energy_conservation(team, nlev_mid, tnd_lev, dt,
-                                        taucd_i, p_int_i, p_del_i, uwind_i, vwind_i,
+                                        taucd_i, p_del_i, uwind_i, vwind_i,
                                         gw_tend_u_i, gw_tend_v_i, gw_tend_t_i,
                                         utgw_i, vtgw_i, ttgw_i );
 
@@ -525,7 +528,7 @@ void GWDrag::run_impl (const double dt) {
 
       // Momentum & energy conservation for frontal tendencies
       GWF::momentum_energy_conservation(team, nlev_mid, tnd_lev, dt,
-                                        taucd_i, p_int_i, p_del_i, uwind_i, vwind_i,
+                                        taucd_i, p_del_i, uwind_i, vwind_i,
                                         gw_tend_u_i, gw_tend_v_i, gw_tend_t_i,
                                         utgw_i, vtgw_i, ttgw_i );
 
@@ -545,7 +548,7 @@ void GWDrag::run_impl (const double dt) {
       // Determine the orographic wave source
       GWF::gw_oro_src(team, common_init, nlev_mid, oro_pgwv,
                       uwind_i, vwind_i, T_mid_i, sgh(i),
-                      p_mid_i, p_int_i, p_del_i, z_mid_i, N_mid_i,
+                      p_mid_i, p_del_i, z_mid_i, N_mid_i,
                       src_lev, tnd_lev,
                       tau_i, ubm_i, ubi_i, xv, yv, c_i );
 
@@ -576,13 +579,18 @@ void GWDrag::run_impl (const double dt) {
 
       // GW energy fixer for orographic waves
       Real dE = 0;
+      Real p_del_sum = 0;
       Kokkos::parallel_reduce(Kokkos::TeamVectorRange(team, 0, nlev_mid), [&] (const int k, Real& lsum) {
         lsum -= p_del_i(k) * ( gw_tend_u_i(k) * (uwind_i(k) + gw_tend_u_i(k) * GWF::GWC::half * dt)
                               +gw_tend_v_i(k) * (vwind_i(k) + gw_tend_v_i(k) * GWF::GWC::half * dt)
                               +gw_tend_t_i(k));
       }, Kokkos::Sum<Real>(dE));
 
-      dE /= (p_int_i(nlev_mid) - p_int_i(0));
+      Kokkos::parallel_reduce(Kokkos::TeamVectorRange(team, 0, nlev_mid), [&] (const int k, Real& lsum) {
+        lsum += p_del_i(k);
+      }, Kokkos::Sum<Real>(p_del_sum));
+
+      dE /= p_del_sum;
 
       Kokkos::parallel_for(Kokkos::TeamVectorRange(team, 0, nlev_mid), [&] (const int k) {
         gw_tend_t_i(k) += dE;

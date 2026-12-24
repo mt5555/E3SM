@@ -37,7 +37,6 @@ public:
                                   const Real    mass_error_tolerance,
                                   const Real    energy_error_tolerance,
                                   const Field&  pseudo_density_ptr,
-                                  const Field&  ps_ptr,
                                   const Field&  phis_ptr,
                                   const Field&  horiz_winds_ptr,
                                   const Field&  T_mid_ptr,
@@ -116,7 +115,6 @@ public:
                                               const uview_1d<const Real>& qv,
                                               const uview_1d<const Real>& qc,
                                               const uview_1d<const Real>& qr,
-                                              const Real                  ps,
                                               const Real                  phis);
 
   KOKKOS_INLINE_FUNCTION

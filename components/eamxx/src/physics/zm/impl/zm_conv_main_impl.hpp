@@ -108,6 +108,7 @@ void Functions<S,D>::zm_conv_main(
     dl       ("dl",        ncol, pver);
   view_2d<Real>
     p_int    ("p_int",     ncol, pverp),
+    pi_int   ("pi_int",    ncol, pverp),
     z_int    ("z_int",     ncol, pverp);
 
   // Per-column scalar temporaries [ncol]
@@ -226,6 +227,21 @@ void Functions<S,D>::zm_conv_main(
   Kokkos::fence();
 
   //============================================================================
+  // Hydrostatic pressure on interfaces [mb], for the ln(p) weights in CAPE
+  //============================================================================
+  const auto scan_policy = ekat::TeamPolicyFactory<ExeSpace>::get_thread_range_parallel_scan_team_policy(ncol, pver);
+  Kokkos::parallel_for("zm_conv_main_pi_int", scan_policy, KOKKOS_LAMBDA(const MemberType& team) {
+    const Int i = team.league_rank();
+    const auto pi_int_i = ekat::subview(pi_int, i);
+    PF::calculate_pi_int(team, pver, ekat::subview(p_del_in, i), p_int_in(i,0), pi_int_i);
+    team.team_barrier();
+    Kokkos::parallel_for(Kokkos::TeamVectorRange(team, pverp), [&](const Int k) {
+      pi_int_i(k) *= ZMC::pa_to_mb;
+    });
+  });
+  Kokkos::fence();
+
+  //============================================================================
   // Kernel 2: Compute CAPE (standard parcel using current-step state)
   //============================================================================
   start_timer("EAMxx::zm::main::cape");
@@ -237,7 +253,7 @@ void Functions<S,D>::zm_conv_main(
                         runtime_opt.num_cin, msg,
                         ekat::subview(q_mid, i), ekat::subview(t_mid, i),
                         ekat::subview(z_mid, i), ekat::subview(p_mid, i),
-                        ekat::subview(p_int, i),
+                        ekat::subview(pi_int, i),
                         pbl_top(i), tpert(i),
                         true,   // calc_msemax_klev
                         0,      // prev_msemax_klev (unused for first call)
@@ -269,7 +285,7 @@ void Functions<S,D>::zm_conv_main(
                           runtime_opt.num_cin, msg,
                           ekat::subview(q_star, i), ekat::subview(t_star, i),
                           ekat::subview(z_mid, i), ekat::subview(p_mid, i),
-                          ekat::subview(p_int, i),
+                          ekat::subview(pi_int, i),
                           pbl_top(i), tpert(i),
                           false, // calc_msemax_klev: use prev level
                           prev_msemax_klev_val,

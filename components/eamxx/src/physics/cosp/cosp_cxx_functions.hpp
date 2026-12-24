@@ -99,26 +99,27 @@ struct Functions
   };
 
   KOKKOS_INLINE_FUNCTION
-  static Scalar icarus_dem_wv(const Scalar pfull, const Scalar phalf_top, const Scalar phalf_bot,
+  static Scalar icarus_dem_wv(const Scalar pfull, const Scalar pseudo_density,
                               const Scalar qv, const Scalar at);
   KOKKOS_INLINE_FUNCTION
   static Scalar icarus_bb(const Scalar t);
   KOKKOS_INLINE_FUNCTION
   static Scalar icarus_tb(const Scalar flux);
 
-  // Per-point part of icarus_subcolumn; qv, at, pfull by level, phalf by interface
-  template <typename VQ, typename VA, typename VP, typename VPH>
+  // Per-point part of icarus_subcolumn; qv, at, pfull, pseudo_density by level
+  template <typename VQ, typename VA, typename VP, typename VDP>
   KOKKOS_INLINE_FUNCTION
   static IcarusPoint icarus_point(const int nlev, const Scalar skt, const Scalar emsfc_lw,
-                                  const VQ& qv, const VA& at, const VP& pfull, const VPH& phalf);
+                                  const VQ& qv, const VA& at, const VP& pfull,
+                                  const VDP& pseudo_density);
 
   // icarus_subcolumn for one subcolumn of one point; dtau and dem by level
-  template <typename VT, typename VE, typename VQ, typename VA, typename VP, typename VPH>
+  template <typename VT, typename VE, typename VQ, typename VA, typename VP, typename VDP>
   KOKKOS_INLINE_FUNCTION
   static void icarus_subcolumn(const int nlev, const int sunlit, const IcarusPoint& pt,
                                const VT& dtau, const VE& dem, const Scalar skt,
                                const Scalar emsfc_lw, const VQ& qv, const VA& at,
-                               const VP& pfull, const VPH& phalf,
+                               const VP& pfull, const VDP& pseudo_density,
                                Scalar& boxtau, Scalar& boxptop, Scalar& boxttop);
 
   // icarus_column for one point; boxtau, boxptop (Pa) by subcolumn, fq is (ntau, npres)
@@ -224,7 +225,9 @@ struct Functions
                         const Scalar emsfc_lw,
                         const view_1d<const int>& sunlit, const view_1d<const Scalar>& skt,
                         const view_2d<const Scalar>& T_mid, const view_2d<const Scalar>& p_mid,
-                        const view_2d<const Scalar>& p_int, const view_2d<const Scalar>& z_mid,
+                        const view_2d<const Scalar>& p_int,
+                        const view_2d<const Scalar>& pseudo_density,
+                        const view_2d<const Scalar>& z_mid,
                         const view_2d<const Scalar>& qv, const view_2d<const Scalar>& qc,
                         const view_2d<const Scalar>& qi, const view_2d<const Scalar>& cldfrac,
                         const view_2d<const Scalar>& reff_qc,

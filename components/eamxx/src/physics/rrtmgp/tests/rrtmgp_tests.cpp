@@ -107,6 +107,12 @@ int run_kokkos(int argc, char** argv) {
   GasConcsK<Real, Kokkos::LayoutRight, DefaultDevice> gas_concs;
   read_atmos(inputfile, p_lay, t_lay, p_lev, t_lev, gas_concs, col_dry, ncol);
 
+  // Layer mass; the input file may have either vertical ordering
+  real2dk pseudo_density("pseudo_density", ncol, nlay);
+  Kokkos::parallel_for(MDRP::template get<2>({ncol, nlay}), KOKKOS_LAMBDA(int icol, int ilay) {
+    pseudo_density(icol,ilay) = Kokkos::fabs(p_lev(icol,ilay) - p_lev(icol,ilay+1));
+  });
+
     // Initialize absorption coefficients
   logger->info("Initialize RRTMGP...\n");
   interface_t::rrtmgp_initialize(gas_concs, coefficients_file_sw, coefficients_file_lw, cloud_optics_file_sw, cloud_optics_file_lw, logger, 2.0);
@@ -201,7 +207,7 @@ int run_kokkos(int argc, char** argv) {
   const Real tsi_scaling = 1;
   interface_t::rrtmgp_main(
     ncol, nlay,
-    p_lay, t_lay, p_lev, t_lev, gas_concs,
+    p_lay, t_lay, p_lev, t_lev, pseudo_density, gas_concs,
     sfc_alb_dir, sfc_alb_dif, mu0,
     lwp, iwp, rel, rei, cld,
     aer_tau_sw, aer_ssa_sw, aer_asm_sw, aer_tau_lw,

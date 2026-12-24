@@ -461,7 +461,6 @@ void AtmosphereDriver::setup_column_conservation_checks ()
   // all fields exist (except h2otemp which is optional).
   EKAT_REQUIRE_MSG (
     m_field_mgr->has_field("pseudo_density", phys_grid_name) and
-    m_field_mgr->has_field("ps",             phys_grid_name) and
     m_field_mgr->has_field("phis",           phys_grid_name) and
     m_field_mgr->has_field("horiz_winds",    phys_grid_name) and
     m_field_mgr->has_field("T_mid",          phys_grid_name) and
@@ -483,7 +482,6 @@ void AtmosphereDriver::setup_column_conservation_checks ()
 
   // Create energy checker
   const auto pseudo_density = m_field_mgr->get_field("pseudo_density", phys_grid_name);
-  const auto ps             = m_field_mgr->get_field("ps",             phys_grid_name);
   const auto phis           = m_field_mgr->get_field("phis",           phys_grid_name);
   const auto horiz_winds    = m_field_mgr->get_field("horiz_winds",    phys_grid_name);
   const auto T_mid          = m_field_mgr->get_field("T_mid",          phys_grid_name);
@@ -505,7 +503,7 @@ void AtmosphereDriver::setup_column_conservation_checks ()
   auto conservation_check =
     std::make_shared<MassAndEnergyConservationCheck>(m_atm_comm,phys_grid,
                                                            mass_error_tol, energy_error_tol,
-                                                           pseudo_density, ps, phis,
+                                                           pseudo_density, phis,
                                                            horiz_winds, T_mid, qv,
                                                            qc, qr, qi,
                                                            vapor_flux, water_flux,

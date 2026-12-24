@@ -25,7 +25,7 @@ void Functions<S,D>::compute_cape_from_parcel(
   const uview_1d<const Real>& temperature, // temperature
   const uview_1d<const Real>& tv, // virtual temperature
   const uview_1d<const Real>& sp_humidity, // specific humidity
-  const uview_1d<const Real>& pint, // pressure at interfaces
+  const uview_1d<const Real>& pi_int, // hydrostatic pressure at interfaces
   const Int& msemax_klev, // index of max MSE at parcel launch level
   const Real& lcl_pmid, // lifting condensation level (LCL) pressure
   const Int& lcl_klev, // lifting condensation level (LCL) index
@@ -97,7 +97,7 @@ void Functions<S,D>::compute_cape_from_parcel(
       [&] (const Int& k, Real& cape_n) {
         if (lcl_pmid >= ZMC::lcl_pressure_threshold &&
             k <= msemax_klev && k > eql_klev_tmp(n)) {
-          cape_n += Rair * buoyancy(k) * std::log(pint(k + 1) / pint(k));
+          cape_n += Rair * buoyancy(k) * std::log(pi_int(k + 1) / pi_int(k));
         }
       }, cape_tmp(n));
   }

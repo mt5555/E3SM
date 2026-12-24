@@ -311,7 +311,6 @@ void momentum_energy_conservation(MomentumEnergyConservationData& d)
 
     // Get single-column subviews of all inputs, shouldn't need any i-indexing
     // after this.
-    const auto pint_c  = ekat::subview(pint, col);
     const auto pseudo_density_c = ekat::subview(pseudo_density, col);
     const auto u_c     = ekat::subview(u, col);
     const auto v_c     = ekat::subview(v, col);
@@ -329,7 +328,6 @@ void momentum_energy_conservation(MomentumEnergyConservationData& d)
       tend_level(col),
       dt,
       taucd_c,
-      pint_c,
       pseudo_density_c,
       u_c,
       v_c,
@@ -1728,7 +1726,6 @@ void gw_oro_src(GwOroSrcData& d)
     const auto v_c = ekat::subview(v_d, i);
     const auto t_c = ekat::subview(t_d, i);
     const auto pmid_c = ekat::subview(pmid_d, i);
-    const auto pint_c = ekat::subview(pint_d, i);
     const auto dpm_c = ekat::subview(dpm_d, i);
     const auto zm_c = ekat::subview(zm_d, i);
     const auto nm_c = ekat::subview(nm_d, i);
@@ -1752,7 +1749,6 @@ void gw_oro_src(GwOroSrcData& d)
       t_c,
       sgh_d(i),
       pmid_c,
-      pint_c,
       dpm_c,
       zm_c,
       nm_c,

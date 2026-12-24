@@ -26,7 +26,7 @@ void Functions<S,D>::compute_dilute_cape(
   const uview_1d<const Real>& temperature_in, // temperature
   const uview_1d<const Real>& zmid, // altitude/height at mid-levels
   const uview_1d<const Real>& pmid, // pressure at mid-levels
-  const uview_1d<const Real>& pint, // pressure at interfaces
+  const uview_1d<const Real>& pi_int, // hydrostatic pressure at interfaces
   const Int& pblt, // index of pbl top used as upper limit index of max MSE search
   const Real& tpert, // perturbation temperature by pbl processes
   const bool& calc_msemax_klev, // true for normal procedure, otherwise use prev_msemax_klev from 1st call
@@ -168,7 +168,7 @@ void Functions<S,D>::compute_dilute_cape(
   //----------------------------------------------------------------------------
   // calculate CAPE
   compute_cape_from_parcel(team, workspace, runtime_opt, pver, pverp, num_cin, num_msg,
-                          temperature, tv, sp_humidity, pint,
+                          temperature, tv, sp_humidity, pi_int,
                           msemax_klev, lcl_pmid, lcl_klev,
                           parcel_qsat, parcel_temp, parcel_vtemp,
                           eql_klev, cape);

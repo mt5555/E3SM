@@ -214,6 +214,17 @@ inline void make_thermo (const lview_2d& phalf, const lview_2d& pfull, const lvi
   }
 }
 
+// Layer mass from the interface pressures, computed as the Fortran does internally, so
+// that the C++ (which takes pseudo_density) can be compared BFB
+inline lview_2d make_pseudo_density (const lview_2d& phalf) {
+  const int npoints = phalf.extent(0), nlev = phalf.extent(1) - 1;
+  lview_2d dp("pseudo_density", npoints, nlev);
+  for (int j = 0; j < npoints; ++j)
+    for (int k = 0; k < nlev; ++k)
+      dp(j,k) = phalf(j,k+1) - phalf(j,k);
+  return dp;
+}
+
 // Subcolumn optical depths with a mix of clear, thin and thick cloud
 inline void make_dtau (const lview_3d& dtau) {
   const int npoints = dtau.extent(0), ncol = dtau.extent(1), nlev = dtau.extent(2);

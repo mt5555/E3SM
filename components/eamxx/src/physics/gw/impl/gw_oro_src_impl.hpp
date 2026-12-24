@@ -26,7 +26,6 @@ void Functions<S,D>::gw_oro_src(
   const uview_1d<const Real>& t,
   const Real& sgh,
   const uview_1d<const Real>& pmid,
-  const uview_1d<const Real>& pint,
   const uview_1d<const Real>& dpm,
   const uview_1d<const Real>& zm,
   const uview_1d<const Real>& nm,
@@ -87,8 +86,12 @@ void Functions<S,D>::gw_oro_src(
   vsrc += vsrc_sum;
   nsrc += nsrc_sum;
 
-  // Difference in interface pressure across source region.
-  const Real dpsrc = pint(pver) - pint(src_level);
+  // Mass (times gravity) of the source region.
+  Real dpsrc = 0;
+  Kokkos::parallel_reduce(
+    Kokkos::TeamVectorRange(team, src_level, pver), [&] (const int k, Real& lsum) {
+      lsum += dpm(k);
+    }, Kokkos::Sum<Real>(dpsrc));
 
   rsrc = rsrc / dpsrc;
   usrc = usrc / dpsrc;

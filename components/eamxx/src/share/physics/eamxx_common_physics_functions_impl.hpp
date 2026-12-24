@@ -568,6 +568,20 @@ void PhysicsFunctions<DeviceT>::calculate_z_mid(const MemberType& team,
 }
 
 template<typename DeviceT>
+template<typename ScalarT, typename InputProviderDP, typename MT>
+KOKKOS_INLINE_FUNCTION
+void PhysicsFunctions<DeviceT>::calculate_pi_int(const MemberType& team,
+                                                 const int num_levs,
+                                                 const InputProviderDP& pseudo_density,
+                                                 const Real p_top,
+                                                 const view_1d<ScalarT, MT>& pi_int)
+{
+  using column_ops  = ColumnOps<DeviceT,Real>;
+  constexpr bool FromTop = true;
+  column_ops::template column_scan<FromTop>(team,num_levs,pseudo_density,pi_int,p_top);
+}
+
+template<typename DeviceT>
 template<typename ScalarT>
 KOKKOS_INLINE_FUNCTION
 ScalarT PhysicsFunctions<DeviceT>::

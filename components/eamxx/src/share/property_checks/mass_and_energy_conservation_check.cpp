@@ -16,7 +16,6 @@ MassAndEnergyConservationCheck (const ekat::Comm& comm,
                                 const Real          mass_error_tolerance,
                                 const Real          energy_error_tolerance,
                                 const Field&        pseudo_density,
-                                const Field&        ps,
                                 const Field&        phis,
                                 const Field&        horiz_winds,
                                 const Field&        T_mid,
@@ -44,7 +43,6 @@ MassAndEnergyConservationCheck (const ekat::Comm& comm,
   m_energy_change = view_1d<Real> ("energy change fixer", m_num_cols);
 
   m_fields["pseudo_density"] = pseudo_density;
-  m_fields["ps"]             = ps;
   m_fields["phis"]           = phis;
   m_fields["horiz_winds"]    = horiz_winds;
   m_fields["T_mid"]          = T_mid;
@@ -117,7 +115,6 @@ void MassAndEnergyConservationCheck::compute_current_energy ()
   const auto qv = m_fields.at("qv").get_view<const Real**>();
   const auto qc = m_fields.at("qc").get_view<const Real**>();
   const auto qr = m_fields.at("qr").get_view<const Real**>();
-  const auto ps = m_fields.at("ps").get_view<const Real*>();
   const auto phis = m_fields.at("phis").get_view<const Real*>();
 
   const auto policy = TPF::get_default_team_policy(ncols, nlevs);
@@ -132,7 +129,7 @@ void MassAndEnergyConservationCheck::compute_current_energy ()
     const auto qr_i             = ekat::subview(qr, i);
 
     energy(i) = compute_total_energy_on_column(team, nlevs, pseudo_density_i, T_mid_i, horiz_winds_i,
-                                               qv_i, qc_i, qr_i, ps(i), phis(i));
+                                               qv_i, qc_i, qr_i, phis(i));
   });
 }
 
@@ -154,7 +151,6 @@ PropertyCheck::ResultAndMsg MassAndEnergyConservationCheck::check() const
   const auto qc             = m_fields.at("qc"            ).get_view<const Real**> ();
   const auto qi             = m_fields.at("qi"            ).get_view<const Real**> ();
   const auto qr             = m_fields.at("qr"            ).get_view<const Real**> ();
-  const auto ps             = m_fields.at("ps"            ).get_view<const Real*>  ();
   const auto phis           = m_fields.at("phis"          ).get_view<const Real*>  ();
 
   const auto vapor_flux = m_fields.at("vapor_flux").get_view<const Real*>();
@@ -217,7 +213,7 @@ PropertyCheck::ResultAndMsg MassAndEnergyConservationCheck::check() const
 
     // Calculate total energy
     const Real te = compute_total_energy_on_column(team, nlevs, pseudo_density_i, T_mid_i, horiz_winds_i,
-                                                   qv_i, qc_i, qr_i, ps(i), phis(i));
+                                                   qv_i, qc_i, qr_i, phis(i));
     const Real previous_te = energy(i);
 
     // Calculate expected total energy. See the comment above for an explanation of dt.
@@ -326,7 +322,6 @@ void MassAndEnergyConservationCheck::global_fixer(const bool air_sea_surface_wat
   const auto qc             = m_fields.at("qc"            ).get_view<const Real**> ();
   const auto qi             = m_fields.at("qi"            ).get_view<const Real**> ();
   const auto qr             = m_fields.at("qr"            ).get_view<const Real**> ();
-  const auto ps             = m_fields.at("ps"            ).get_view<const Real*>  ();
   const auto phis           = m_fields.at("phis"          ).get_view<const Real*>  ();
 
   const auto vapor_flux = m_fields.at("vapor_flux").get_view<const Real*>();
@@ -399,7 +394,7 @@ void MassAndEnergyConservationCheck::global_fixer(const bool air_sea_surface_wat
 
     // Calculate total energy
     const auto new_energy_for_fixer = compute_total_energy_on_column(team, nlevs, pseudo_density_i, T_mid_i, horiz_winds_i,
-                                                   qv_i, qc_i, qr_i, ps(i), phis(i));
+                                                   qv_i, qc_i, qr_i, phis(i));
     Kokkos::single(Kokkos::PerTeam(team),[&]() {
       energy_change(i) = compute_energy_boundary_flux_on_column(vapor_flux(i), water_flux(i), ice_flux(i), heat_flux(i))*dt;
       
@@ -464,7 +459,7 @@ void MassAndEnergyConservationCheck::global_fixer(const bool air_sea_surface_wat
 
       // Calculate total energy
       const auto new_energy_for_fixer = compute_total_energy_on_column(team, nlevs, pseudo_density_i, T_mid_i, horiz_winds_i,
-                                                   qv_i, qc_i, qr_i, ps(i), phis(i));
+                                                   qv_i, qc_i, qr_i, phis(i));
       //overwrite the "new" fields with relative change
 
       Kokkos::single(Kokkos::PerTeam(team),[&]() {
@@ -544,7 +539,6 @@ compute_total_energy_on_column (const KT::MemberType&       team,
                                 const uview_1d<const Real>& qv,
                                 const uview_1d<const Real>& qc,
                                 const uview_1d<const Real>& qr,
-                                const Real                  ps,
                                 const Real                  phis)
 {
   using PC = scream::physics::Constants<Real>;
@@ -564,9 +558,9 @@ compute_total_energy_on_column (const KT::MemberType&       team,
     local_energy += (T_mid(lev)*Cpair +
                      0.5*(u2+v2) +
                      (LatVap+LatIce)*qv(lev) +
-                     LatIce*(qc(lev)+qr(lev)))*pseudo_density(lev)/gravit;
+                     LatIce*(qc(lev)+qr(lev)) +
+                     phis)*pseudo_density(lev)/gravit;
   });
-  total_energy += phis*ps/gravit;
 
   return total_energy;
 }

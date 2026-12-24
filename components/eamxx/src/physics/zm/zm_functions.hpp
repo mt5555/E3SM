@@ -889,7 +889,7 @@ struct Functions {
     const uview_1d<const Real>& temperature_in, // temperature
     const uview_1d<const Real>& zmid, // altitude/height at mid-levels
     const uview_1d<const Real>& pmid, // pressure at mid-levels
-    const uview_1d<const Real>& pint, // pressure at interfaces
+    const uview_1d<const Real>& pi_int, // hydrostatic pressure at interfaces
     const Int& pblt, // index of pbl top used as upper limit index of max MSE search
     const Real& tpert, // perturbation temperature by pbl processes
     const bool& calc_msemax_klev, // true for normal procedure, otherwise use prev_msemax_klev from 1st call
@@ -958,7 +958,7 @@ struct Functions {
     const uview_1d<const Real>& temperature, // temperature
     const uview_1d<const Real>& tv, // virtual temperature
     const uview_1d<const Real>& sp_humidity, // specific humidity
-    const uview_1d<const Real>& pint, // pressure at interfaces
+    const uview_1d<const Real>& pi_int, // hydrostatic pressure at interfaces
     const Int& msemax_klev, // index of max MSE at parcel launch level
     const Real& lcl_pmid, // lifting condensation level (LCL) pressure
     const Int& lcl_klev, // lifting condensation level (LCL) index

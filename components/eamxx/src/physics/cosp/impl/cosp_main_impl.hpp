@@ -41,7 +41,8 @@ void Functions<S,D>::cosp_main(
     const int ncol, const int nsubcol, const int nlev, const S emsfc_lw,
     const view_1d<const int>& sunlit, const view_1d<const S>& skt,
     const view_2d<const S>& T_mid, const view_2d<const S>& p_mid,
-    const view_2d<const S>& p_int, const view_2d<const S>& z_mid,
+    const view_2d<const S>& p_int, const view_2d<const S>& pseudo_density,
+    const view_2d<const S>& z_mid,
     const view_2d<const S>& qv, const view_2d<const S>& qc, const view_2d<const S>& qi,
     const view_2d<const S>& cldfrac, const view_2d<const S>& reff_qc,
     const view_2d<const S>& reff_qi, const view_2d<const S>& dtau067,
@@ -205,14 +206,15 @@ void Functions<S,D>::cosp_main(
     const auto at_j = subview(T_mid, j, ALL);
     const auto pf_j = subview(p_mid, j, ALL);
     const auto ph_j = subview(p_int, j, ALL);
+    const auto dp_j = subview(pseudo_density, j, ALL);
     const auto zf_j = subview(z_mid, j, ALL);
 
     // ISCCP subcolumns, which MODIS also needs
     if (do_isccp || do_modis) {
-      const auto pt = icarus_point(nlev, skt(j), emsfc_lw, qv_j, at_j, pf_j, ph_j);
+      const auto pt = icarus_point(nlev, skt(j), emsfc_lw, qv_j, at_j, pf_j, dp_j);
       for (int i = 0; i < nsubcol; ++i) {
         icarus_subcolumn(nlev, sl, pt, subview(tau, j, i, ALL), subview(dem, j, i, ALL),
-                         skt(j), emsfc_lw, qv_j, at_j, pf_j, ph_j,
+                         skt(j), emsfc_lw, qv_j, at_j, pf_j, dp_j,
                          boxtau(j,i), boxptop(j,i), boxttop(j,i));
       }
     }

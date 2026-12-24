@@ -65,7 +65,6 @@ initial_conditions:
       nevapr: 0.0
       precip_total_tend: 0.0
       surf_radiative_T: 288.0
-      ps: 105000.0
       U: -0.24988988196194634E+000
       V: -0.23959782871450760E+000
       precip_liq_surf_mass: 0.1

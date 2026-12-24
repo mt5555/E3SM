@@ -20,7 +20,6 @@ void Functions<S,D>::momentum_energy_conservation(
   const Int& tend_level,
   const Real& dt,
   const uview_2d<const Real>& taucd,
-  const uview_1d<const Real>& pint,
   const uview_1d<const Real>& pseudo_density,
   const uview_1d<const Real>& u,
   const uview_1d<const Real>& v,
@@ -64,7 +63,8 @@ void Functions<S,D>::momentum_energy_conservation(
                          dvdt(k)*(v(k)+dvdt(k)*GWC::half*dt) );
     }, Kokkos::Sum<Real>(dE));
 
-  dE = dE/(pint(pver)-pint(tend_level+1));
+  // Divide by the mass below source level (dz, times gravit)
+  dE = dE/(dz*C::gravit.value);
 
   // Subtract net gain/loss of total energy below source level.
   Kokkos::parallel_for(

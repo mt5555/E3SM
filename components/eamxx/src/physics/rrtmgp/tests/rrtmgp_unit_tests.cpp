@@ -689,6 +689,52 @@ TEST_CASE("rrtmgp_cloud_area_k") {
   scream::finalize_kls();
 }
 
+// When the layer mass equals the interface pressure difference, compute_col_dry must
+// give what the gas optics computes from the interface pressures
+TEST_CASE("rrtmgp_col_dry_k") {
+  // Initialize Kokkos
+  scream::init_kls();
+  pool_t::init(10000);
+
+  const int ncol = 3;
+  const int nlay = 9;
+  auto p_lev   = real2dk("p_lev", ncol, nlay+1);
+  auto dp      = real2dk("pseudo_density", ncol, nlay);
+  auto vmr_h2o = real2dk("vmr_h2o", ncol, nlay);
+  Kokkos::parallel_for(MDRP::template get<2>({ncol, nlay+1}), KOKKOS_LAMBDA(int icol, int ilev) {
+    p_lev(icol,ilev) = 225 + (1000 + 100*icol)*ilev*ilev;
+  });
+  Kokkos::parallel_for(MDRP::template get<2>({ncol, nlay}), KOKKOS_LAMBDA(int icol, int ilay) {
+    dp(icol,ilay)      = p_lev(icol,ilay+1) - p_lev(icol,ilay);
+    vmr_h2o(icol,ilay) = 0.004*ilay;
+  });
+
+  interface_t::gas_concs_t gas_concs;
+  string1dv gas_names = {"co2", "h2o"};
+  gas_concs.init(gas_names, ncol, nlay);
+  gas_concs.set_vmr("h2o", vmr_h2o);
+
+  auto col_dry = real2dk("col_dry", ncol, nlay);
+  interface_t::compute_col_dry(ncol, nlay, dp, gas_concs, col_dry);
+
+  auto col_dry_ref = real2dk("col_dry_ref", ncol, nlay);
+  auto g0 = real1dk("g0", ncol);
+  interface_t::gas_optics_t gas_optics;
+  gas_optics.get_col_dry(vmr_h2o, p_lev, g0, col_dry_ref);
+
+  const auto col_dry_h     = chc(col_dry);
+  const auto col_dry_ref_h = chc(col_dry_ref);
+  for (int icol = 0; icol < ncol; ++icol) {
+    for (int ilay = 0; ilay < nlay; ++ilay) {
+      REQUIRE(col_dry_ref_h(icol,ilay) > 0);
+      REQUIRE(col_dry_h(icol,ilay) == col_dry_ref_h(icol,ilay));
+    }
+  }
+
+  pool_t::finalize();
+  scream::finalize_kls();
+}
+
 TEST_CASE("rrtmgp_aerocom_cloudtop_k") {
   // Initialize Kokkos
   scream::init_kls();
