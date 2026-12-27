@@ -165,7 +165,6 @@ void MAMOptics::initialize_impl(const RunType run_type) {
 
   populate_wet_atm(wet_atm_, buffer_);
   populate_dry_atm(dry_atm_, buffer_);
-  p_del_ = get_field_in("pseudo_density").get_view<const Real **>();
 
   // interstitial and cloudborne aerosol tracers of interest: mass (q) and
   // number (n) mixing ratios
@@ -185,8 +184,8 @@ void MAMOptics::initialize_impl(const RunType run_type) {
   populate_cloudborne_dry_aero(dry_aero_, buffer_);
 
   // Optics uses dry mass; layer geometry uses total mass from wet_atm_.
+  pseudo_density_dry_ = get_field_in("pseudo_density_dry").get_view<const Real **>();
   dry_atm_.phis  = get_field_in("phis").get_view<const Real *>();
-  dry_atm_.p_del = get_field_in("pseudo_density_dry").get_view<const Real **>();
 
   ssa_cmip6_sw_ =
       mam_coupling::view_3d("ssa_cmip6_sw", ncol_, nlev_, nswbands_);
@@ -331,7 +330,7 @@ void MAMOptics::run_impl(const double dt) {
   // We cannot use member of this class inside of the parallel_for
   const mam_coupling::DryAtmosphere &dry_atm = dry_atm_;
   const mam_coupling::WetAtmosphere &wet_atm = wet_atm_;
-  const auto &p_del                          = p_del_;
+  const auto &pseudo_density_dry             = pseudo_density_dry_;
   const auto &ssa_cmip6_sw                   = ssa_cmip6_sw_;
   const auto &af_cmip6_sw                    = af_cmip6_sw_;
   const auto &ext_cmip6_sw                   = ext_cmip6_sw_;
@@ -345,10 +344,11 @@ void MAMOptics::run_impl(const double dt) {
       policy, KOKKOS_LAMBDA(const ThreadTeam &team) {
         const Int icol = team.league_rank();  // column index
         // absorption optical depth, per layer [unitless]
-        const auto atm     = mam_coupling::atmosphere_for_column(wet_atm, dry_atm, icol);
+        auto atm           = mam_coupling::atmosphere_for_column(wet_atm, dry_atm, icol);
+        atm.hydrostatic_dp = ekat::subview(pseudo_density_dry, icol);
 
         auto zi   = ekat::subview(wet_atm.z_iface, icol);
-        auto pseudo_density = ekat::subview(p_del, icol);
+        auto pseudo_density = ekat::subview(dry_atm.pseudo_density, icol);
 
         auto ssa_cmip6_sw_icol = ekat::subview(ssa_cmip6_sw, icol);
         auto af_cmip6_sw_icol  = ekat::subview(af_cmip6_sw, icol);
@@ -384,10 +384,11 @@ void MAMOptics::run_impl(const double dt) {
         const Int icol = team.league_rank();  // column index
         // absorption optical depth, per layer [unitless]
         auto odap_aero_icol = ekat::subview(aero_tau_lw, icol);
-        const auto atm     = mam_coupling::atmosphere_for_column(wet_atm, dry_atm, icol);
+        auto atm           = mam_coupling::atmosphere_for_column(wet_atm, dry_atm, icol);
+        atm.hydrostatic_dp = ekat::subview(pseudo_density_dry, icol);
 
         auto zi   = ekat::subview(wet_atm.z_iface, icol);
-        auto pseudo_density = ekat::subview(p_del, icol);
+        auto pseudo_density = ekat::subview(dry_atm.pseudo_density, icol);
         auto ext_cmip6_lw_icol = ekat::subview(ext_cmip6_lw, icol);
 
         // fetch column-specific subviews into aerosol prognostics

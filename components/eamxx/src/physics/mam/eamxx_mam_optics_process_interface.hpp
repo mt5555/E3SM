@@ -62,7 +62,7 @@ class MAMOptics final : public MAMGenericInterface {
   int nswbands_, nlwbands_;
 
   // FIXME: move these values to mam_coupling
-  mam_coupling::const_view_2d p_int_, p_del_;
+  mam_coupling::const_view_2d p_int_, pseudo_density_dry_;
 
   // MAM4 aerosol particle size description
   mam4::AeroConfig aero_config_;

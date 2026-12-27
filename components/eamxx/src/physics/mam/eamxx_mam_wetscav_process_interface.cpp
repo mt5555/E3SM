@@ -698,7 +698,7 @@ void MAMWetscav::run_impl(const double dt) {
         // Convection processing variables - only initialize if enabled
         Kokkos::View<Real*> scratch1Dviews[mam4::ConvProc::Col1DViewInd::NumScratch];
         const_view_1d mu_icol, md_icol, eu_icol, du_icol, ed_icol;
-        const_view_1d dp_icol, p_del_dry_icol;
+        const_view_1d dp_icol, dpdry_icol;
         int ktop = 0;
         int kbot = 0;
         int zm_activity_icol = 0;  // Deep convection activity flag for this column
@@ -716,17 +716,17 @@ void MAMWetscav::run_impl(const double dt) {
           // Get pressure thickness and remaining convproc variables
           // These are always needed, but some are only meaningful when do_convproc is true
           constexpr Real pa_to_mb = 0.01;
-          const auto p_del_icol = ekat::subview(dry_atm.p_del, icol);
+          const auto pseudo_density_icol = ekat::subview(dry_atm.pseudo_density, icol);
           auto dp_tmp_icol = ekat::subview(dp_tmp, icol);
           auto dpdry_tmp_icol = ekat::subview(dpdry_tmp, icol);
           const auto pseudo_density_dry_icol = ekat::subview(pseudo_density_dry, icol);
           Kokkos::parallel_for(Kokkos::TeamVectorRange(team, nlev), [&](int kk) {
             dpdry_tmp_icol(kk) = pseudo_density_dry_icol(kk) * pa_to_mb;
-            dp_tmp_icol(kk) = p_del_icol(kk) * pa_to_mb;
+            dp_tmp_icol(kk) = pseudo_density_icol(kk) * pa_to_mb;
           });
           team.team_barrier();
           dp_icol = dp_tmp_icol;
-          p_del_dry_icol = dpdry_tmp_icol;
+          dpdry_icol = dpdry_tmp_icol;
           ktop = Kokkos::round(zm_cldtop_klev_in(icol));
           kbot = Kokkos::round(zm_msemax_klev_in(icol))+1;
           // Get deep convection activity flag (1 = active, 0 = inactive)
@@ -755,7 +755,7 @@ void MAMWetscav::run_impl(const double dt) {
            // Convection parameters
            scratch1Dviews,
            du_icol, eu_icol, ed_icol,
-           dp_icol, p_del_dry_icol,
+           dp_icol, dpdry_icol,
            ktop, kbot,
            convproc_do_aer, convproc_do_gas,
            convective_flags,

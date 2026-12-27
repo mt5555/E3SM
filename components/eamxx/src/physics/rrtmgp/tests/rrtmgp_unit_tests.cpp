@@ -700,7 +700,7 @@ TEST_CASE("rrtmgp_aerocom_cloudtop_k") {
   // Set up input fields
   auto tmid        = real2dk("tmid", ncol, nlay);
   auto pmid        = real2dk("pmid", ncol, nlay);
-  auto p_del       = real2dk("p_del", ncol, nlay);
+  auto pseudo_density       = real2dk("pseudo_density", ncol, nlay);
   auto z_del       = real2dk("z_del", ncol, nlay);
   auto qc          = real2dk("qc", ncol, nlay);
   auto qi          = real2dk("qi", ncol, nlay);
@@ -721,7 +721,7 @@ TEST_CASE("rrtmgp_aerocom_cloudtop_k") {
   // Case 1: if no clouds, everything goes to zero
   Kokkos::deep_copy(tmid, 300.0);
   Kokkos::deep_copy(pmid, 100.0);
-  Kokkos::deep_copy(p_del, 10.0);
+  Kokkos::deep_copy(pseudo_density, 10.0);
   Kokkos::deep_copy(z_del, 100.0);
   Kokkos::deep_copy(qc, 1.0);
   Kokkos::deep_copy(qi, 1.0);
@@ -731,7 +731,7 @@ TEST_CASE("rrtmgp_aerocom_cloudtop_k") {
   Kokkos::deep_copy(rei, 10.0);
   // Call the function
   interface_t::compute_aerocom_cloudtop(
-    ncol, nlay, tmid, pmid, p_del, z_del, qc, qi, rel, rei, cldfrac_tot, nc,
+    ncol, nlay, tmid, pmid, pseudo_density, z_del, qc, qi, rel, rei, cldfrac_tot, nc,
     tmid_at_cldtop, pmid_at_cldtop, cldfrac_ice_at_cldtop,
     cldfrac_liq_at_cldtop, cldfrac_tot_at_cldtop, cdnc_at_cldtop,
     eff_radius_qc_at_cldtop, eff_radius_qi_at_cldtop);
@@ -749,7 +749,7 @@ TEST_CASE("rrtmgp_aerocom_cloudtop_k") {
   // Case 2: if all clouds, everything goes to 1 * its value
   Kokkos::deep_copy(cldfrac_tot, 1.0);
   interface_t::compute_aerocom_cloudtop(
-    ncol, nlay, tmid, pmid, p_del, z_del, qc, qi, rel, rei, cldfrac_tot, nc,
+    ncol, nlay, tmid, pmid, pseudo_density, z_del, qc, qi, rel, rei, cldfrac_tot, nc,
     tmid_at_cldtop, pmid_at_cldtop, cldfrac_ice_at_cldtop,
     cldfrac_liq_at_cldtop, cldfrac_tot_at_cldtop, cdnc_at_cldtop,
     eff_radius_qc_at_cldtop, eff_radius_qi_at_cldtop);
@@ -772,7 +772,7 @@ TEST_CASE("rrtmgp_aerocom_cloudtop_k") {
     cldfrac_tot(0, 4) = 0.2;
   });
   interface_t::compute_aerocom_cloudtop(
-    ncol, nlay, tmid, pmid, p_del, z_del, qc, qi, rel, rei, cldfrac_tot, nc,
+    ncol, nlay, tmid, pmid, pseudo_density, z_del, qc, qi, rel, rei, cldfrac_tot, nc,
     tmid_at_cldtop, pmid_at_cldtop, cldfrac_ice_at_cldtop,
     cldfrac_liq_at_cldtop, cldfrac_tot_at_cldtop, cdnc_at_cldtop,
     eff_radius_qc_at_cldtop, eff_radius_qi_at_cldtop);
@@ -788,7 +788,7 @@ TEST_CASE("rrtmgp_aerocom_cloudtop_k") {
     cldfrac_tot(0, 6) = 0.2;
   });
   interface_t::compute_aerocom_cloudtop(
-    ncol, nlay, tmid, pmid, p_del, z_del, qc, qi, rel, rei, cldfrac_tot, nc,
+    ncol, nlay, tmid, pmid, pseudo_density, z_del, qc, qi, rel, rei, cldfrac_tot, nc,
     tmid_at_cldtop, pmid_at_cldtop, cldfrac_ice_at_cldtop,
     cldfrac_liq_at_cldtop, cldfrac_tot_at_cldtop, cdnc_at_cldtop,
     eff_radius_qc_at_cldtop, eff_radius_qi_at_cldtop);
@@ -802,7 +802,7 @@ TEST_CASE("rrtmgp_aerocom_cloudtop_k") {
     cldfrac_tot(0, 5) = 0.1;
   });
   interface_t::compute_aerocom_cloudtop(
-    ncol, nlay, tmid, pmid, p_del, z_del, qc, qi, rel, rei, cldfrac_tot, nc,
+    ncol, nlay, tmid, pmid, pseudo_density, z_del, qc, qi, rel, rei, cldfrac_tot, nc,
     tmid_at_cldtop, pmid_at_cldtop, cldfrac_ice_at_cldtop,
     cldfrac_liq_at_cldtop, cldfrac_tot_at_cldtop, cdnc_at_cldtop,
     eff_radius_qc_at_cldtop, eff_radius_qi_at_cldtop);
@@ -818,7 +818,7 @@ TEST_CASE("rrtmgp_aerocom_cloudtop_k") {
   Kokkos::deep_copy(qc, 1.0);
   Kokkos::deep_copy(qi, 0.0);
   interface_t::compute_aerocom_cloudtop(
-    ncol, nlay, tmid, pmid, p_del, z_del, qc, qi, rel, rei, cldfrac_tot, nc,
+    ncol, nlay, tmid, pmid, pseudo_density, z_del, qc, qi, rel, rei, cldfrac_tot, nc,
     tmid_at_cldtop, pmid_at_cldtop, cldfrac_ice_at_cldtop,
     cldfrac_liq_at_cldtop, cldfrac_tot_at_cldtop, cdnc_at_cldtop,
     eff_radius_qc_at_cldtop, eff_radius_qi_at_cldtop);
@@ -836,7 +836,7 @@ TEST_CASE("rrtmgp_aerocom_cloudtop_k") {
   Kokkos::deep_copy(qc, 0.0);
   Kokkos::deep_copy(qi, 1.0);
   interface_t::compute_aerocom_cloudtop(
-    ncol, nlay, tmid, pmid, p_del, z_del, qc, qi, rel, rei, cldfrac_tot, nc,
+    ncol, nlay, tmid, pmid, pseudo_density, z_del, qc, qi, rel, rei, cldfrac_tot, nc,
     tmid_at_cldtop, pmid_at_cldtop, cldfrac_ice_at_cldtop,
     cldfrac_liq_at_cldtop, cldfrac_tot_at_cldtop, cdnc_at_cldtop,
     eff_radius_qc_at_cldtop, eff_radius_qi_at_cldtop);
@@ -872,7 +872,7 @@ TEST_CASE("rrtmgp_aerocom_cloudtop_k") {
     qc(0, 7) = 10;
   });
   interface_t::compute_aerocom_cloudtop(
-    ncol, nlay, tmid, pmid, p_del, z_del, qc, qi, rel, rei, cldfrac_tot, nc,
+    ncol, nlay, tmid, pmid, pseudo_density, z_del, qc, qi, rel, rei, cldfrac_tot, nc,
     tmid_at_cldtop, pmid_at_cldtop, cldfrac_ice_at_cldtop,
     cldfrac_liq_at_cldtop, cldfrac_tot_at_cldtop, cdnc_at_cldtop,
     eff_radius_qc_at_cldtop, eff_radius_qi_at_cldtop);

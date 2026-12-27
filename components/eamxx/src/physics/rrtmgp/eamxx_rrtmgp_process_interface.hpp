@@ -168,7 +168,7 @@ public:
     ureal2dk p_lay_k;
     ureal2dk t_lay_k;
     ureal2dk z_del_k;
-    ureal2dk p_del_k;
+    ureal2dk pseudo_density_k;
     ureal2dk qc_k;
     ureal2dk nc_k;
     ureal2dk qi_k;

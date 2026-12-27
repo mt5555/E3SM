@@ -375,8 +375,8 @@ void RRTMGPRadiation::init_buffers(const ATMBufferManager &buffer_manager)
   mem += m_buffer.t_lay_k.size();
   m_buffer.z_del_k = decltype(m_buffer.z_del_k)(mem, m_col_chunk_size, m_nlay);
   mem += m_buffer.z_del_k.size();
-  m_buffer.p_del_k = decltype(m_buffer.p_del_k)(mem, m_col_chunk_size, m_nlay);
-  mem += m_buffer.p_del_k.size();
+  m_buffer.pseudo_density_k = decltype(m_buffer.pseudo_density_k)(mem, m_col_chunk_size, m_nlay);
+  mem += m_buffer.pseudo_density_k.size();
   m_buffer.qc_k = decltype(m_buffer.qc_k)(mem, m_col_chunk_size, m_nlay);
   mem += m_buffer.qc_k.size();
   m_buffer.nc_k = decltype(m_buffer.nc_k)(mem, m_col_chunk_size, m_nlay);
@@ -791,7 +791,7 @@ void RRTMGPRadiation::run_impl (const double dt) {
       auto t_lay_k           = conv.subview2d(d_tmid, m_buffer.t_lay_k, m_nlay);
       auto p_lev_k           = conv.subview2d(d_pint, m_buffer.p_lev_k, m_nlay+1);
       auto z_del_k           = conv.subview2d(d_dz, m_buffer.z_del_k, m_nlay);
-      auto p_del_k           = conv.subview2d(d_pseudo_density, m_buffer.p_del_k, m_nlay);
+      auto pseudo_density_k           = conv.subview2d(d_pseudo_density, m_buffer.pseudo_density_k, m_nlay);
       auto t_lev_k           = conv.subview2d(d_tint, m_buffer.t_lev_k, m_nlay+1);
       auto sfc_alb_dir_k     = m_buffer.sfc_alb_dir_k;
       auto sfc_alb_dif_k     = m_buffer.sfc_alb_dif_k;
@@ -912,7 +912,7 @@ void RRTMGPRadiation::run_impl (const double dt) {
             p_lay_k(i,k)       = d_pmid(icol,k);
             t_lay_k(i,k)       = d_tmid(icol,k);
             z_del_k(i,k)       = d_dz(i,k);
-            p_del_k(i,k)       = d_pseudo_density(icol,k);
+            pseudo_density_k(i,k)       = d_pseudo_density(icol,k);
             qc_k(i,k)          = d_qc(icol,k);
             nc_k(i,k)          = d_nc(icol,k);
             qi_k(i,k)          = d_qi(icol,k);
@@ -1024,8 +1024,8 @@ void RRTMGPRadiation::run_impl (const double dt) {
       Kokkos::fence();
 
       // Compute layer cloud mass (per unit area)
-      interface_t::mixing_ratio_to_cloud_mass(qc_k, cldfrac_tot_k, p_del_k, lwp_k);
-      interface_t::mixing_ratio_to_cloud_mass(qi_k, cldfrac_tot_k, p_del_k, iwp_k);
+      interface_t::mixing_ratio_to_cloud_mass(qc_k, cldfrac_tot_k, pseudo_density_k, lwp_k);
+      interface_t::mixing_ratio_to_cloud_mass(qi_k, cldfrac_tot_k, pseudo_density_k, iwp_k);
       // Convert to g/m2 (needed by RRTMGP)
       {
       const auto policy = TPF::get_default_team_policy(ncol, m_nlay);
@@ -1080,10 +1080,10 @@ void RRTMGPRadiation::run_impl (const double dt) {
       auto sw_heating_k  = m_buffer.sw_heating_k;
       auto lw_heating_k  = m_buffer.lw_heating_k;
       rrtmgp::compute_heating_rate(
-        sw_flux_up_k, sw_flux_dn_k, p_del_k, sw_heating_k
+        sw_flux_up_k, sw_flux_dn_k, pseudo_density_k, sw_heating_k
       );
       rrtmgp::compute_heating_rate(
-        lw_flux_up_k, lw_flux_dn_k, p_del_k, lw_heating_k
+        lw_flux_up_k, lw_flux_dn_k, pseudo_density_k, lw_heating_k
       );
       {
         const auto policy = TPF::get_default_team_policy(ncol, m_nlay);
@@ -1156,7 +1156,7 @@ void RRTMGPRadiation::run_impl (const double dt) {
       real1dk eff_radius_qi_at_cldtop_k (d_eff_radius_qi_at_cldtop.data() + m_col_chunk_beg[ic], ncol);
 
       interface_t::compute_aerocom_cloudtop(
-          ncol, nlay, t_lay_k, p_lay_k, p_del_k, z_del_k, qc_k, qi_k, rel_k, rei_k, cldfrac_tot_k,
+          ncol, nlay, t_lay_k, p_lay_k, pseudo_density_k, z_del_k, qc_k, qi_k, rel_k, rei_k, cldfrac_tot_k,
           nc_k, T_mid_at_cldtop_k, p_mid_at_cldtop_k, cldfrac_ice_at_cldtop_k,
           cldfrac_liq_at_cldtop_k, cldfrac_tot_at_cldtop_k, cdnc_at_cldtop_k,
           eff_radius_qc_at_cldtop_k, eff_radius_qi_at_cldtop_k);

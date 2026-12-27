@@ -347,9 +347,9 @@ void IOPForcing::run_impl (const double dt)
     auto Q_i = Kokkos::subview(Q, icol, Kokkos::ALL(), Kokkos::ALL());
 
     auto ws = wsm.get_workspace(team);
-    uview_1d<Pack> ref_p_mid, ref_p_int, ref_p_del;
-    ws.take_many_contiguous_unsafe<3>({"ref_p_mid", "ref_p_int", "ref_p_del"},
-                                      {&ref_p_mid,  &ref_p_int,  &ref_p_del});
+    uview_1d<Pack> ref_p_mid, ref_p_int, ref_pseudo_density;
+    ws.take_many_contiguous_unsafe<3>({"ref_p_mid", "ref_p_int", "ref_pseudo_density"},
+                                      {&ref_p_mid,  &ref_p_int,  &ref_pseudo_density});
 
     // Compute reference pressures and layer thickness.
     // TODO: Allow geometry data to allocate packsize
@@ -362,7 +362,7 @@ void IOPForcing::run_impl (const double dt)
       }
     });
     team.team_barrier();
-    ColOps::compute_midpoint_delta(team, num_levs, ref_p_int, ref_p_del);
+    ColOps::compute_midpoint_delta(team, num_levs, ref_p_int, ref_pseudo_density);
     team.team_barrier();
 
     if (iop_dosubsidence) {
@@ -379,7 +379,7 @@ void IOPForcing::run_impl (const double dt)
     }
 
     // Release WS views
-    ws.release_many_contiguous<3>({&ref_p_mid, &ref_p_int, &ref_p_del});
+    ws.release_many_contiguous<3>({&ref_p_mid, &ref_p_int, &ref_pseudo_density});
   });
 
   // Nudge the domain based on the domain mean

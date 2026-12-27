@@ -1156,7 +1156,7 @@ static void compute_cloud_area(
  */
 static void compute_aerocom_cloudtop(
   int ncol, int nlay, const creal2dk &tmid, const creal2dk &pmid,
-  const creal2dk &p_del, const real2dk &z_del, const creal2dk &qc,
+  const creal2dk &pseudo_density, const real2dk &z_del, const creal2dk &qc,
   const creal2dk &qi, const creal2dk &rel, const creal2dk &rei,
   const real2dk &cldfrac_tot, const creal2dk &nc,
   const real1dk &T_mid_at_cldtop, const real1dk &p_mid_at_cldtop,
@@ -1234,7 +1234,7 @@ static void compute_aerocom_cloudtop(
         /* We need to convert nc from 1/mass to 1/volume first, and
          * from grid-mean to in-cloud, but after that, the
          * calculation follows the general logic */
-        auto cdnc = nc(icol, ilay) * p_del(icol, ilay) /
+        auto cdnc = nc(icol, ilay) * pseudo_density(icol, ilay) /
           z_del(icol, ilay) / physconst::gravit.value /
           cldfrac_tot(icol, ilay);
         cdnc_at_cldtop(icol) += cdnc * aerocom_phi * aerocom_wts;

@@ -265,7 +265,7 @@ void call_function_dropmixnuc(
   MAMAci::const_view_2d T_mid  = dry_atmosphere.T_mid;
   MAMAci::const_view_2d p_mid  = dry_atmosphere.p_mid;
   MAMAci::const_view_2d zm     = wet_atmosphere.z_mid;
-  MAMAci::const_view_2d pseudo_density = dry_atmosphere.p_del;
+  MAMAci::const_view_2d pseudo_density = dry_atmosphere.pseudo_density;
   MAMAci::const_view_2d p_int  = dry_atmosphere.p_int;
   MAMAci::const_view_2d nc     = dry_atmosphere.nc;
   MAMAci::const_view_2d atm_dz = wet_atmosphere.dz;

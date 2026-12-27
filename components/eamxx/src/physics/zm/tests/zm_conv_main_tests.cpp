@@ -99,7 +99,7 @@ struct UnitWrap::UnitTest<D>::TestZmConvMain : public UnitWrap::UnitTest<D>::Bas
         REQUIRE(d_baseline.total(d_baseline.heat) == d_test.total(d_test.detr_up));
         REQUIRE(d_baseline.total(d_baseline.heat) == d_test.total(d_test.mflx_dn));
         REQUIRE(d_baseline.total(d_baseline.heat) == d_test.total(d_test.entr_dn));
-        REQUIRE(d_baseline.total(d_baseline.heat) == d_test.total(d_test.p_del));
+        REQUIRE(d_baseline.total(d_baseline.heat) == d_test.total(d_test.pseudo_density));
         REQUIRE(d_baseline.total(d_baseline.heat) == d_test.total(d_test.ql));
         REQUIRE(d_baseline.total(d_baseline.heat) == d_test.total(d_test.rprd));
         REQUIRE(d_baseline.total(d_baseline.heat) == d_test.total(d_test.dlf));
@@ -117,7 +117,7 @@ struct UnitWrap::UnitTest<D>::TestZmConvMain : public UnitWrap::UnitTest<D>::Bas
                 REQUIRE(d_baseline.detr_up[offset] == Approx(d_test.detr_up[offset]).margin(margin));
                 REQUIRE(d_baseline.mflx_dn[offset] == Approx(d_test.mflx_dn[offset]).margin(margin));
                 REQUIRE(d_baseline.entr_dn[offset] == Approx(d_test.entr_dn[offset]).margin(margin));
-                REQUIRE(d_baseline.p_del[offset] == d_test.p_del[offset]);
+                REQUIRE(d_baseline.pseudo_density[offset] == d_test.pseudo_density[offset]);
                 REQUIRE(d_baseline.heat[offset] == Approx(d_test.heat[offset]).margin(margin));
                 REQUIRE(d_baseline.qtnd[offset] == Approx(d_test.qtnd[offset]).margin(margin));
                 REQUIRE(d_baseline.zdu[offset] == Approx(d_test.zdu[offset]).margin(margin));

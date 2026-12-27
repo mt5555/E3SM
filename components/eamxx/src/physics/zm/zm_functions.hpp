@@ -535,7 +535,7 @@ struct Functions {
     view_1d<const Scalar> landfrac; // land area fraction           [frac]
     view_2d<const Real>   p_mid;    // mid-point level pressure     [Pa]
     view_2d<const Real>   p_int;    // interface level pressure     [Pa]
-    view_2d<const Real>   p_del;    // pressure thickness           [Pa]
+    view_2d<const Real>   pseudo_density;    // layer mass           [Pa]
     view_2d<      Real>   T_mid;    // temperature                  [K]
     view_2d<      Real>   qv;       // water vapor mixing ratio     [kg/kg]
     view_2d<const Real>   qc;       // cloud liquid water           [kg/kg]
@@ -559,7 +559,7 @@ struct Functions {
     // LayoutLeft views for fortran bridging
     uview_2dl<Real> f_z_mid;
     uview_2dl<Real> f_p_mid;
-    uview_2dl<Real> f_p_del;
+    uview_2dl<Real> f_pseudo_density;
     uview_2dl<Real> f_T_mid;
     uview_2dl<Real> f_qv;
     uview_2dl<Real> f_uwind;
@@ -580,7 +580,7 @@ struct Functions {
     view_1dh<Scalar> h_landfrac;
     view_2dh<Real>   h_z_mid;
     view_2dh<Real>   h_p_mid;
-    view_2dh<Real>   h_p_del;
+    view_2dh<Real>   h_pseudo_density;
     view_2dh<Real>   h_T_mid;
     view_2dh<Real>   h_qv;
     view_2dh<Real>   h_uwind;
@@ -601,7 +601,7 @@ struct Functions {
       h_landfrac = view_1dh<Scalar>("zm_input.h_landfrac", ncol);
       h_z_mid    = view_2dh<Real>  ("zm_input.h_z_mid",    ncol, nlev);
       h_p_mid    = view_2dh<Real>  ("zm_input.h_p_mid",    ncol, nlev);
-      h_p_del    = view_2dh<Real>  ("zm_input.h_p_del",    ncol, nlev);
+      h_pseudo_density    = view_2dh<Real>  ("zm_input.h_pseudo_density",    ncol, nlev);
       h_T_mid    = view_2dh<Real>  ("zm_input.h_T_mid",    ncol, nlev);
       h_qv       = view_2dh<Real>  ("zm_input.h_qv",       ncol, nlev);
       h_uwind    = view_2dh<Real>  ("zm_input.h_uwind",    ncol, nlev);
@@ -672,7 +672,7 @@ struct Functions {
     uview_2d<Real>   detr_up;        // updraft detrainment                     [1/s]
     uview_2d<Real>   mflx_dn;        // downdraft mass flux                     [mb/s]
     uview_2d<Real>   entr_dn;        // downdraft entrainment                   [1/s]
-    uview_2d<Real>   p_del_mb;       // layer thickness                         [mb]
+    uview_2d<Real>   pseudo_density_mb;       // layer mass                         [mb]
     uview_1d<Scalar> dsubcld;        // thickness between lcl and msemax_klev   [mb]
     uview_2d<Real>   ql;             // cloud liquid water for chem/wetdep      [?]
     uview_1d<Scalar> rliq;           // reserved liquid (not yet in cldliq) for energy integrals
@@ -1029,7 +1029,7 @@ struct Functions {
     const uview_2d<const Real>& omega, // vertical pressure velocity              [Pa/s]   [ncol,pver]
     const uview_2d<const Real>& p_mid_in, // mid-point pressure                      [Pa]     [ncol,pver]
     const uview_2d<const Real>& p_int_in, // interface pressure                      [Pa]     [ncol,pverp]
-    const uview_2d<const Real>& p_del_in, // pressure thickness                      [Pa]     [ncol,pver]
+    const uview_2d<const Real>& pseudo_density_in, // layer mass                      [Pa]     [ncol,pver]
     const uview_1d<const Real>& geos, // surface geopotential                    [m2/s2]  [ncol]
     const uview_2d<const Real>& z_mid_in, // mid-point geopotential                  [m]      [ncol,pver]
     const uview_2d<const Real>& z_int_in, // interface geopotential                  [m]      [ncol,pverp]
@@ -1056,7 +1056,7 @@ struct Functions {
     const uview_2d<Real>& detr_up, // updraft detrainment                     [1/s]    [ncol,pver]
     const uview_2d<Real>& mflx_dn, // downdraft mass flux                     [mb/s]   [ncol,pver]
     const uview_2d<Real>& entr_dn, // downdraft entrainment                   [1/s]    [ncol,pver]
-    const uview_2d<Real>& p_del, // layer thickness                         [mb]     [ncol,pver]
+    const uview_2d<Real>& pseudo_density, // layer mass                         [mb]     [ncol,pver]
     const uview_1d<Real>& dsubcld, // thickness between lcl and msemax_klev   [mb]     [ncol]
     const uview_2d<Real>& ql, // cloud liquid water for chem/wetdep      [?]      [ncol,pver]
     const uview_1d<Real>& rliq, // reserved liquid (not yet in cldliq)     []       [ncol]
@@ -1075,7 +1075,7 @@ struct Functions {
     const Real& time_step, // model time step                         [s]
     const Real& evap_efficiency, // rain evaporation efficiency
     const uview_1d<const Real>& p_mid, // midpoint pressure                       [Pa]
-    const uview_1d<const Real>& p_del, // layer thickness                         [Pa]
+    const uview_1d<const Real>& pseudo_density, // layer mass                         [Pa]
     const uview_1d<const Real>& t_mid, // temperature                             [K]
     const uview_1d<const Real>& q_mid, // water vapor                             [kg/kg]
     const uview_1d<const Real>& prdprec, // precipitation production                [kg/kg/s]
@@ -1219,7 +1219,7 @@ struct Functions {
     const uview_1d<const Real>& z_mid, // altitude (m)
     const uview_1d<const Real>& z_int, // height of interface levels
     const uview_1d<const Real>& p_mid, // ambient pressure (mb)
-    const uview_1d<const Real>& p_del, // pressure thickness of layers
+    const uview_1d<const Real>& pseudo_density, // layer mass
     const uview_1d<const Real>& t_mid, // ambient temperature
     const uview_1d<const Real>& s_mid, // ambient dry static energy (normalized)
     const uview_1d<const Real>& q_mid, // ambient specific humidity
@@ -1254,7 +1254,7 @@ struct Functions {
     const Int& ktm, // min cldtop_klev over all columns
     const Int& kbm, // min mx over all columns
     const Real& dsubcld, // sub-cloud layer thickness
-    const uview_1d<const Real>& p_del, // pressure thickness
+    const uview_1d<const Real>& pseudo_density, // layer mass
     const uview_1d<const Real>& s_int, // ambient interface dry static energy
     const uview_1d<const Real>& q_int, // ambient interface specific humidity
     const uview_1d<const Real>& s_upd, // updraft dry static energy

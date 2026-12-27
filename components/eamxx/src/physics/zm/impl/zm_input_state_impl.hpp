@@ -21,7 +21,7 @@ void Functions<S,D>::ZmInputState::transpose(int ncol, int nlev_mid)
     // create temporaries to avoid "Implicit capture" warning
     const auto loc_f_z_mid   = f_z_mid;
     const auto loc_f_p_mid   = f_p_mid;
-    const auto loc_f_p_del   = f_p_del;
+    const auto loc_f_pseudo_density   = f_pseudo_density;
     const auto loc_f_T_mid   = f_T_mid;
     const auto loc_f_qv      = f_qv;
     const auto loc_f_uwind   = f_uwind;
@@ -35,7 +35,7 @@ void Functions<S,D>::ZmInputState::transpose(int ncol, int nlev_mid)
 
     const auto loc_z_mid     = z_mid;
     const auto loc_p_mid     = p_mid;
-    const auto loc_p_del     = p_del;
+    const auto loc_pseudo_density     = pseudo_density;
     const auto loc_T_mid     = T_mid;
     const auto loc_qv        = qv;
     const auto loc_uwind     = uwind;
@@ -54,7 +54,7 @@ void Functions<S,D>::ZmInputState::transpose(int ncol, int nlev_mid)
       const int klev = i%nlev_mid;
       loc_f_z_mid   (icol,klev) = loc_z_mid   (icol,klev);
       loc_f_p_mid   (icol,klev) = loc_p_mid   (icol,klev);
-      loc_f_p_del   (icol,klev) = loc_p_del   (icol,klev);
+      loc_f_pseudo_density   (icol,klev) = loc_pseudo_density   (icol,klev);
       loc_f_T_mid   (icol,klev) = loc_T_mid   (icol,klev);
       loc_f_qv      (icol,klev) = loc_qv      (icol,klev);
       loc_f_uwind   (icol,klev) = loc_uwind   (icol,klev);
@@ -81,7 +81,7 @@ void Functions<S,D>::ZmInputState::transpose(int ncol, int nlev_mid)
     Kokkos::deep_copy(h_landfrac, landfrac );
     Kokkos::deep_copy(h_z_mid,    f_z_mid );
     Kokkos::deep_copy(h_p_mid,    f_p_mid );
-    Kokkos::deep_copy(h_p_del,    f_p_del );
+    Kokkos::deep_copy(h_pseudo_density,    f_pseudo_density );
     Kokkos::deep_copy(h_T_mid,    f_T_mid );
     Kokkos::deep_copy(h_qv,       f_qv );
     Kokkos::deep_copy(h_uwind,    f_uwind );

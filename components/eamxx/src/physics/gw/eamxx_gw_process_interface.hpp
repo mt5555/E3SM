@@ -62,7 +62,7 @@ class GWDrag : public AtmosphereProcess
       uview_2d z_mid;       // mid-point altitude
       uview_2d z_int;       // interface altitude
       uview_2d z_del;       // thickness of layer altitudes
-      uview_2d p_del_rcp;   // reciprcal of p_del
+      uview_2d pseudo_density_rcp;   // reciprcal of pseudo_density
       uview_2d p_int_log;   // natural log of p_int
       uview_2d T_int;       // interface absolute temperature (dimension must equal T_mid)
       uview_2d N_mid;       // mid-point Brunt-Vaisalla frequency

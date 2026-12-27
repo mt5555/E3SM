@@ -917,7 +917,7 @@ std::vector<bool> zm_conv_main(ZmConvMainData& d)
                              d.pver, d.pverp, d.pver, d.pver, d.pver, d.pver,
                              d.pver, d.pver, d.pver, d.pverp, d.pver, d.pver};
   ekat::host_to_device({d.detr_up, d.dlf, d.entr_dn, d.entr_up, d.heat, d.mcon,
-                         d.mflx_dn, d.mflx_up, d.omega, d.p_del, d.p_del_in,
+                         d.mflx_dn, d.mflx_up, d.omega, d.pseudo_density, d.pseudo_density_in,
                          d.p_int_in, d.p_mid_in, d.pflx, d.q_mid_in, d.q_star,
                          d.ql, d.qtnd, d.rprd, d.t_mid, d.t_star,
                          d.z_int_in, d.z_mid_in, d.zdu},
@@ -927,8 +927,8 @@ std::vector<bool> zm_conv_main(ZmConvMainData& d)
     entr_dn_d  (vec2dr[2]),  entr_up_d  (vec2dr[3]),
     heat_d     (vec2dr[4]),  mcon_d     (vec2dr[5]),
     mflx_dn_d  (vec2dr[6]),  mflx_up_d  (vec2dr[7]),
-    omega_d    (vec2dr[8]),  p_del_d    (vec2dr[9]),
-    p_del_in_d (vec2dr[10]), p_int_in_d (vec2dr[11]),
+    omega_d    (vec2dr[8]),  pseudo_density_d    (vec2dr[9]),
+    pseudo_density_in_d (vec2dr[10]), p_int_in_d (vec2dr[11]),
     p_mid_in_d (vec2dr[12]), pflx_d     (vec2dr[13]),
     q_mid_in_d (vec2dr[14]), q_star_d   (vec2dr[15]),
     ql_d       (vec2dr[16]), qtnd_d     (vec2dr[17]),
@@ -964,13 +964,13 @@ std::vector<bool> zm_conv_main(ZmConvMainData& d)
   ZMF::zm_conv_main(
     init_cp,
     d.ncol, d.pver, d.pverp, d.is_first_step, d.time_step,
-    t_mid_d, q_mid_in_d, omega_d, p_mid_in_d, p_int_in_d, p_del_in_d,
+    t_mid_d, q_mid_in_d, omega_d, p_mid_in_d, p_int_in_d, pseudo_density_in_d,
     geos_d, z_mid_in_d, z_int_in_d, pbl_hgt_d, tpert_d, landfrac_d, c0_rh_fac_d,
     t_star_d, q_star_d,
     msemax_klev_d, cldtop_klev_d, active_d, prec_d,
     heat_d, qtnd_d, cape_d, dcape_d,
     mcon_d, pflx_d, zdu_d, mflx_up_d, entr_up_d, detr_up_d,
-    mflx_dn_d, entr_dn_d, p_del_d, dsubcld_d, ql_d, rliq_d, rprd_d, dlf_d,
+    mflx_dn_d, entr_dn_d, pseudo_density_d, dsubcld_d, ql_d, rliq_d, rprd_d, dlf_d,
     ktm, kbm);
 
   // Determine active columns for gather_index (matches is_conv_active logic)
@@ -995,14 +995,14 @@ std::vector<bool> zm_conv_main(ZmConvMainData& d)
   ekat::device_to_host({d.cape, d.dcape, d.dsubcld, d.prec, d.rliq}, d.pcols, vec1dr_out);
 
   std::vector<view2dr_d> vec2dr_out = {detr_up_d, dlf_d, entr_dn_d, entr_up_d, heat_d,
-                                        mcon_d, mflx_dn_d, mflx_up_d, p_del_d, pflx_d,
+                                        mcon_d, mflx_dn_d, mflx_up_d, pseudo_density_d, pflx_d,
                                         ql_d, qtnd_d, rprd_d, zdu_d};
   std::vector<int> out0(14, d.pcols);
   std::vector<int> out1 = {d.pver, d.pver, d.pver, d.pver, d.pver, d.pverp,
                              d.pver, d.pver, d.pver, d.pverp, d.pver, d.pver,
                              d.pver, d.pver};
   ekat::device_to_host({d.detr_up, d.dlf, d.entr_dn, d.entr_up, d.heat, d.mcon,
-                         d.mflx_dn, d.mflx_up, d.p_del, d.pflx, d.ql, d.qtnd, d.rprd, d.zdu},
+                         d.mflx_dn, d.mflx_up, d.pseudo_density, d.pflx, d.ql, d.qtnd, d.rprd, d.zdu},
                         out0, out1, vec2dr_out);
 
   std::vector<view1di_d> vec1di_out = {gather_index_d, cldtop_klev_d, msemax_klev_d};
@@ -1025,7 +1025,7 @@ void zm_conv_evap(ZmConvEvapData& d)
   std::vector<view2dr_d> vec2dr_in(14);
   std::vector<int> vec2dr_in_0_sizes = {d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols};
   std::vector<int> vec2dr_in_1_sizes = {d.pver, d.pverp, d.pverp, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver};
-  ekat::host_to_device({d.cldfrc, d.flxprec, d.flxsnow, d.ntprprd, d.ntsnprd, d.p_del, d.p_mid, d.prdprec, d.q_mid, d.t_mid, d.tend_q, d.tend_s, d.tend_s_snwevmlt, d.tend_s_snwprd}, vec2dr_in_0_sizes, vec2dr_in_1_sizes, vec2dr_in);
+  ekat::host_to_device({d.cldfrc, d.flxprec, d.flxsnow, d.ntprprd, d.ntsnprd, d.pseudo_density, d.p_mid, d.prdprec, d.q_mid, d.t_mid, d.tend_q, d.tend_s, d.tend_s_snwevmlt, d.tend_s_snwprd}, vec2dr_in_0_sizes, vec2dr_in_1_sizes, vec2dr_in);
 
   view1dr_d
     prec_d(vec1dr_in[0]),
@@ -1037,7 +1037,7 @@ void zm_conv_evap(ZmConvEvapData& d)
     flxsnow_d(vec2dr_in[2]),
     ntprprd_d(vec2dr_in[3]),
     ntsnprd_d(vec2dr_in[4]),
-    p_del_d(vec2dr_in[5]),
+    pseudo_density_d(vec2dr_in[5]),
     p_mid_d(vec2dr_in[6]),
     prdprec_d(vec2dr_in[7]),
     q_mid_d(vec2dr_in[8]),
@@ -1062,7 +1062,7 @@ void zm_conv_evap(ZmConvEvapData& d)
     // Get single-column subviews of all inputs, shouldn't need any i-indexing
     // after this.
     const auto p_mid_c = ekat::subview(p_mid_d, i);
-    const auto p_del_c = ekat::subview(p_del_d, i);
+    const auto pseudo_density_c = ekat::subview(pseudo_density_d, i);
     const auto t_mid_c = ekat::subview(t_mid_d, i);
     const auto q_mid_c = ekat::subview(q_mid_d, i);
     const auto prdprec_c = ekat::subview(prdprec_d, i);
@@ -1084,7 +1084,7 @@ void zm_conv_evap(ZmConvEvapData& d)
       time_step,
       init_cp.evap_efficiency_max,
       p_mid_c,
-      p_del_c,
+      pseudo_density_c,
       t_mid_c,
       q_mid_c,
       prdprec_c,
@@ -1496,7 +1496,7 @@ void zm_closure(ZmClosureData& d)
   std::vector<view2dr_d> vec2dr_in(21);
   std::vector<int> vec2dr_in_0_sizes = {d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols, d.pcols};
   std::vector<int> vec2dr_in_1_sizes = {d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pver, d.pverp, d.pver};
-  ekat::host_to_device({d.detr_up, d.mflx_dn, d.mflx_net, d.mflx_up, d.p_del, d.p_mid, d.q_dnd, d.q_int, d.q_mid, d.q_pcl_sat, d.q_upd, d.ql, d.qs, d.s_dnd, d.s_int, d.s_mid, d.s_upd, d.t_mid, d.t_pcl, d.z_int, d.z_mid}, vec2dr_in_0_sizes, vec2dr_in_1_sizes, vec2dr_in);
+  ekat::host_to_device({d.detr_up, d.mflx_dn, d.mflx_net, d.mflx_up, d.pseudo_density, d.p_mid, d.q_dnd, d.q_int, d.q_mid, d.q_pcl_sat, d.q_upd, d.ql, d.qs, d.s_dnd, d.s_int, d.s_mid, d.s_upd, d.t_mid, d.t_pcl, d.z_int, d.z_mid}, vec2dr_in_0_sizes, vec2dr_in_1_sizes, vec2dr_in);
 
   std::vector<view1di_d> vec1di_in(4);
   ekat::host_to_device({d.cldtop_klev, d.lcl, d.lel, d.mx}, d.pcols, vec1di_in);
@@ -1512,7 +1512,7 @@ void zm_closure(ZmClosureData& d)
     mflx_dn_d(vec2dr_in[1]),
     mflx_net_d(vec2dr_in[2]),
     mflx_up_d(vec2dr_in[3]),
-    p_del_d(vec2dr_in[4]),
+    pseudo_density_d(vec2dr_in[4]),
     p_mid_d(vec2dr_in[5]),
     q_dnd_d(vec2dr_in[6]),
     q_int_d(vec2dr_in[7]),
@@ -1555,7 +1555,7 @@ void zm_closure(ZmClosureData& d)
     const auto z_mid_c = ekat::subview(z_mid_d, i);
     const auto z_int_c = ekat::subview(z_int_d, i);
     const auto p_mid_c = ekat::subview(p_mid_d, i);
-    const auto p_del_c = ekat::subview(p_del_d, i);
+    const auto pseudo_density_c = ekat::subview(pseudo_density_d, i);
     const auto t_mid_c = ekat::subview(t_mid_d, i);
     const auto s_mid_c = ekat::subview(s_mid_d, i);
     const auto q_mid_c = ekat::subview(q_mid_d, i);
@@ -1590,7 +1590,7 @@ void zm_closure(ZmClosureData& d)
       z_mid_c,
       z_int_c,
       p_mid_c,
-      p_del_c,
+      pseudo_density_c,
       t_mid_c,
       s_mid_c,
       q_mid_c,
@@ -1629,7 +1629,7 @@ void zm_calc_output_tend(ZmCalcOutputTendData& d)
   ekat::host_to_device({d.dsubcld}, d.pcols, vec1dr_in);
 
   std::vector<view2dr_d> vec2dr_in(16);
-  ekat::host_to_device({d.cu, d.detr_up, d.dl, d.dqdt, d.dsdt, d.evp, d.mflx_dn, d.mflx_up, d.p_del, d.q_dnd, d.q_int, d.q_upd, d.ql, d.s_dnd, d.s_int, d.s_upd}, d.pcols, d.pver, vec2dr_in);
+  ekat::host_to_device({d.cu, d.detr_up, d.dl, d.dqdt, d.dsdt, d.evp, d.mflx_dn, d.mflx_up, d.pseudo_density, d.q_dnd, d.q_int, d.q_upd, d.ql, d.s_dnd, d.s_int, d.s_upd}, d.pcols, d.pver, vec2dr_in);
 
   std::vector<view1di_d> vec1di_in(2);
   ekat::host_to_device({d.cldtop_klev, d.mx}, d.pcols, vec1di_in);
@@ -1646,7 +1646,7 @@ void zm_calc_output_tend(ZmCalcOutputTendData& d)
     evp_d(vec2dr_in[5]),
     mflx_dn_d(vec2dr_in[6]),
     mflx_up_d(vec2dr_in[7]),
-    p_del_d(vec2dr_in[8]),
+    pseudo_density_d(vec2dr_in[8]),
     q_dnd_d(vec2dr_in[9]),
     q_int_d(vec2dr_in[10]),
     q_upd_d(vec2dr_in[11]),
@@ -1685,7 +1685,7 @@ void zm_calc_output_tend(ZmCalcOutputTendData& d)
 
     // Get single-column subviews of all inputs, shouldn't need any i-indexing
     // after this.
-    const auto p_del_c = ekat::subview(p_del_d, i);
+    const auto pseudo_density_c = ekat::subview(pseudo_density_d, i);
     const auto s_int_c = ekat::subview(s_int_d, i);
     const auto q_int_c = ekat::subview(q_int_d, i);
     const auto s_upd_c = ekat::subview(s_upd_d, i);
@@ -1712,7 +1712,7 @@ void zm_calc_output_tend(ZmCalcOutputTendData& d)
       ktm,
       kbm,
       dsubcld_d(i),
-      p_del_c,
+      pseudo_density_c,
       s_int_c,
       q_int_c,
       s_upd_c,

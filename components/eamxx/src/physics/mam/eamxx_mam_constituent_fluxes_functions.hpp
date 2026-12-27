@@ -50,9 +50,9 @@ void update_gas_aerosols_using_constituents(
             surface_lev);             // input
 
         // Compute the units conversion factor (kg/m2/s to kg/kg)
-        EKAT_KERNEL_ASSERT_MSG(dry_atm.p_del(icol, surface_lev) != 0,
-                               "Error! dry_atm.p_del must be non-zero!\n");
-        const Real rpdel       = 1.0 / dry_atm.p_del(icol, surface_lev);
+        EKAT_KERNEL_ASSERT_MSG(dry_atm.pseudo_density(icol, surface_lev) != 0,
+                               "Error! dry_atm.pseudo_density must be non-zero!\n");
+        const Real rpdel       = 1.0 / dry_atm.pseudo_density(icol, surface_lev);
         const Real unit_factor = dt * gravit * rpdel;
 
         // Update state vector with constituent fluxes

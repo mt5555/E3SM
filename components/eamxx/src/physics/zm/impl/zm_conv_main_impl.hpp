@@ -33,7 +33,7 @@ void Functions<S,D>::zm_conv_main(
   const uview_2d<const Real>& omega,
   const uview_2d<const Real>& p_mid_in,
   const uview_2d<const Real>& p_int_in,
-  const uview_2d<const Real>& p_del_in,
+  const uview_2d<const Real>& pseudo_density_in,
   const uview_1d<const Real>& geos,
   const uview_2d<const Real>& z_mid_in,
   const uview_2d<const Real>& z_int_in,
@@ -60,7 +60,7 @@ void Functions<S,D>::zm_conv_main(
   const uview_2d<Real>& detr_up,
   const uview_2d<Real>& mflx_dn,
   const uview_2d<Real>& entr_dn,
-  const uview_2d<Real>& p_del,
+  const uview_2d<Real>& pseudo_density,
   const uview_1d<Real>& dsubcld,
   const uview_2d<Real>& ql,
   const uview_1d<Real>& rliq,
@@ -178,7 +178,7 @@ void Functions<S,D>::zm_conv_main(
       zdu(i,k)       = 0;
       ql(i,k)        = 0;
       dlf(i,k)       = 0;
-      p_del(i,k)     = 0;
+      pseudo_density(i,k)     = 0;
       mflx_up(i,k)   = 0;
       entr_up(i,k)   = 0;
       detr_up(i,k)   = 0;
@@ -311,7 +311,7 @@ void Functions<S,D>::zm_conv_main(
   Kokkos::fence();
 
   //============================================================================
-  // Kernel 4: Active columns - convert p_del, compute dsubcld, define s/q interfaces
+  // Kernel 4: Active columns - convert pseudo_density, compute dsubcld, define s/q interfaces
   //============================================================================
   Kokkos::parallel_for("zm_conv_main_setup_active", policy, KOKKOS_LAMBDA(const MemberType& team) {
     const Int i = team.league_rank();
@@ -319,14 +319,14 @@ void Functions<S,D>::zm_conv_main(
 
     // Convert layer thickness to mb
     Kokkos::parallel_for(Kokkos::TeamVectorRange(team, pver), [&](const Int k) {
-      p_del(i,k) = p_del_in(i,k) * ZMC::pa_to_mb;
+      pseudo_density(i,k) = pseudo_density_in(i,k) * ZMC::pa_to_mb;
     });
     team.team_barrier();
 
     // Sub-cloud layer pressure thickness
     Int max_idx = Kokkos::max(msg, msemax_klev(i));
     Kokkos::parallel_reduce(Kokkos::TeamVectorRange(team, max_idx, pver),
-      [&](const Int k, Real& sum) { sum += p_del(i,k); }, dsubcld(i));
+      [&](const Int k, Real& sum) { sum += pseudo_density(i,k); }, dsubcld(i));
     team.team_barrier();
 
     // Define interfacial s/q values (log-linear interpolation where possible)
@@ -391,12 +391,12 @@ void Functions<S,D>::zm_conv_main(
     if (!active(i)) return;
     Kokkos::parallel_for(Kokkos::TeamVectorRange(team, msg + 1, pver), [&](const Int k) {
       const Real dz = z_int(i,k) - z_int(i,k+1);
-      detr_up(i,k) = detr_up(i,k) * dz / p_del(i,k);
-      entr_up(i,k) = entr_up(i,k) * dz / p_del(i,k);
-      entr_dn(i,k) = entr_dn(i,k) * dz / p_del(i,k);
-      cu(i,k)      = cu(i,k)      * dz / p_del(i,k);
-      rprd(i,k)    = rprd(i,k)    * dz / p_del(i,k);
-      evp(i,k)     = evp(i,k)     * dz / p_del(i,k);
+      detr_up(i,k) = detr_up(i,k) * dz / pseudo_density(i,k);
+      entr_up(i,k) = entr_up(i,k) * dz / pseudo_density(i,k);
+      entr_dn(i,k) = entr_dn(i,k) * dz / pseudo_density(i,k);
+      cu(i,k)      = cu(i,k)      * dz / pseudo_density(i,k);
+      rprd(i,k)    = rprd(i,k)    * dz / pseudo_density(i,k);
+      evp(i,k)     = evp(i,k)     * dz / pseudo_density(i,k);
     });
   });
   Kokkos::fence();
@@ -412,7 +412,7 @@ void Functions<S,D>::zm_conv_main(
                pver, pverp, msg, cape_threshold_loc,
                lcl(i), lel(i), cldtop_klev(i), msemax_klev(i), dsubcld(i),
                ekat::subview(z_mid, i), ekat::subview(z_int, i),
-               ekat::subview(p_mid, i), ekat::subview(p_del, i),
+               ekat::subview(p_mid, i), ekat::subview(pseudo_density, i),
                ekat::subview(t_mid, i),
                ekat::subview(s_mid, i), ekat::subview(q_mid, i),
                ekat::subview(qst, i), ekat::subview(ql, i),
@@ -435,11 +435,11 @@ void Functions<S,D>::zm_conv_main(
     const Int i = team.league_rank();
     if (!active(i)) return;
 
-    // Upper bound: mflx_up/p_del must not exceed 1/(dt * max_val)
+    // Upper bound: mflx_up/pseudo_density must not exceed 1/(dt * max_val)
     Real mflx_up_max_val = 0;
     Kokkos::parallel_reduce(Kokkos::TeamVectorRange(team, msg + 1, pver),
       [&](const Int k, Real& mx) {
-        mx = Kokkos::max(mx, mflx_up(i,k) / p_del(i,k));
+        mx = Kokkos::max(mx, mflx_up(i,k) / pseudo_density(i,k));
       }, Kokkos::Max<Real>(mflx_up_max_val));
     team.team_barrier();
 
@@ -511,7 +511,7 @@ void Functions<S,D>::zm_conv_main(
     zm_calc_output_tend(team,
                         pver, pverp, msg,
                         cldtop_klev(i), msemax_klev(i), ktm_val, ktb_val, dsubcld(i),
-                        ekat::subview(p_del, i),
+                        ekat::subview(pseudo_density, i),
                         ekat::subview(s_int, i), ekat::subview(q_int, i),
                         ekat::subview(s_upd, i), ekat::subview(q_upd, i),
                         ekat::subview(mflx_up, i), ekat::subview(detr_up, i),
@@ -546,8 +546,8 @@ void Functions<S,D>::zm_conv_main(
     Real prec_sum = 0;
     Kokkos::parallel_reduce(Kokkos::TeamVectorRange(team, msg + 1, pver),
       [&](const Int k, Real& local_sum) {
-        const Real local = p_del_in(i,k) * (q_mid(i,k) - q_mid_in(i,k))
-                         + p_del_in(i,k) * dlf(i,k) * time_step;
+        const Real local = pseudo_density_in(i,k) * (q_mid(i,k) - q_mid_in(i,k))
+                         + pseudo_density_in(i,k) * dlf(i,k) * time_step;
         local_sum -= local;
       }, prec_sum);
     team.team_barrier();
@@ -560,7 +560,7 @@ void Functions<S,D>::zm_conv_main(
     Real rliq_sum = 0;
     Kokkos::parallel_reduce(Kokkos::TeamVectorRange(team, pver),
       [&](const Int k, Real& local_sum) {
-        local_sum += dlf(i,k) * p_del_in(i,k) / gravit;
+        local_sum += dlf(i,k) * pseudo_density_in(i,k) / gravit;
       }, rliq_sum);
     team.team_barrier();
     Kokkos::single(Kokkos::PerTeam(team), [&]() {

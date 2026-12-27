@@ -423,13 +423,13 @@ struct ZmConvMainData : public PhysicsTestData {
   // Inputs
   Int pcols, ncol, pver, pverp;
   Real time_step;
-  Real *t_mid, *q_mid_in, *omega, *p_mid_in, *p_int_in, *p_del_in, *geos, *z_mid_in, *z_int_in, *pbl_hgt, *tpert, *landfrac, *t_star, *q_star;
+  Real *t_mid, *q_mid_in, *omega, *p_mid_in, *p_int_in, *pseudo_density_in, *geos, *z_mid_in, *z_int_in, *pbl_hgt, *tpert, *landfrac, *t_star, *q_star;
   bool is_first_step;
 
   // Outputs
   Int lengath;
   Int *gather_index, *msemax_klev, *cldtop_klev;
-  Real *prec, *heat, *qtnd, *cape, *dcape, *mcon, *pflx, *zdu, *mflx_up, *entr_up, *detr_up, *mflx_dn, *entr_dn, *p_del, *dsubcld, *ql, *rliq, *rprd, *dlf;
+  Real *prec, *heat, *qtnd, *cape, *dcape, *mcon, *pflx, *zdu, *mflx_up, *entr_up, *detr_up, *mflx_dn, *entr_dn, *pseudo_density, *dsubcld, *ql, *rliq, *rprd, *dlf;
 
   ZmConvMainData(Int pcols_, Int ncol_, Int pver_, Int pverp_, Real time_step_, bool is_first_step_, Int lengath_) :
     PhysicsTestData({
@@ -439,7 +439,7 @@ struct ZmConvMainData : public PhysicsTestData {
       {pcols_}
     },
     {
-      {&t_mid, &q_mid_in, &omega, &p_mid_in, &p_del_in, &z_mid_in, &t_star, &q_star, &heat, &qtnd, &zdu, &mflx_up, &entr_up, &detr_up, &mflx_dn, &entr_dn, &p_del, &ql, &rprd, &dlf},
+      {&t_mid, &q_mid_in, &omega, &p_mid_in, &pseudo_density_in, &z_mid_in, &t_star, &q_star, &heat, &qtnd, &zdu, &mflx_up, &entr_up, &detr_up, &mflx_dn, &entr_dn, &pseudo_density, &ql, &rprd, &dlf},
       {&p_int_in, &z_int_in, &mcon, &pflx},
       {&geos, &pbl_hgt, &tpert, &landfrac, &prec, &cape, &dcape, &dsubcld, &rliq}
     },
@@ -462,7 +462,7 @@ struct ZmConvMainData : public PhysicsTestData {
       {omega,    {-0.5,    0.5}},      // vertical pressure velocity [Pa/s]
       {p_mid_in, {10000.0, 100000.0}}, // pressure [Pa]
       {p_int_in, {9000.0,  101000.0}}, // interface pressure [Pa]
-      {p_del_in, {500.0,   5000.0}},   // pressure thickness [Pa]
+      {pseudo_density_in, {500.0,   5000.0}},   // layer mass [Pa]
       {geos,     {0.0,     1000.0}},   // surface geopotential [m2/s2]
       {z_mid_in, {19000.0,     21000.0}},  // mid-point altitude [m]
       {z_int_in, {20000.0,     20500.0}},  // interface altitude [m]
@@ -485,7 +485,7 @@ struct ZmConvEvapData : public PhysicsTestData {
   // Inputs
   Int pcols, ncol, pver, pverp;
   Real time_step;
-  Real *p_mid, *p_del, *t_mid, *q_mid, *prdprec, *cldfrc;
+  Real *p_mid, *pseudo_density, *t_mid, *q_mid, *prdprec, *cldfrc;
 
   // Inputs/Outputs
   Real *tend_s, *tend_q, *prec;
@@ -500,7 +500,7 @@ struct ZmConvEvapData : public PhysicsTestData {
       {pcols_, pverp_}
     },
     {
-      {&p_mid, &p_del, &t_mid, &q_mid, &prdprec, &cldfrc, &tend_s, &tend_q, &tend_s_snwprd, &tend_s_snwevmlt, &ntprprd, &ntsnprd},
+      {&p_mid, &pseudo_density, &t_mid, &q_mid, &prdprec, &cldfrc, &tend_s, &tend_q, &tend_s_snwprd, &tend_s_snwevmlt, &ntprprd, &ntsnprd},
       {&prec, &snow},
       {&flxprec, &flxsnow}
     }),
@@ -514,7 +514,7 @@ struct ZmConvEvapData : public PhysicsTestData {
   {
     PhysicsTestData::randomize(engine, {
       {p_mid,   {10000.0, 100000.0}},  // pressure [Pa]
-      {p_del,   {2000.0,  10000.0}},   // pressure thickness [Pa]
+      {pseudo_density,   {2000.0,  10000.0}},   // layer mass [Pa]
       {t_mid,   {200.0,   300.0}},     // temperature [K]
       {q_mid,   {0.001,   0.02}},      // specific humidity [kg/kg]
       {prdprec, {0.0,     1e-4}},      // precipitation production [kg/kg/s]
@@ -739,7 +739,7 @@ struct ZmClosureData : public PhysicsTestData {
   Int pcols, ncol, pver, pverp, msg;
   Int *lcl, *lel, *cldtop_klev, *mx;
   Real cape_threshold_in;
-  Real *dsubcld, *z_mid, *z_int, *p_mid, *p_del, *t_mid, *s_mid, *q_mid, *qs, *ql, *s_int, *q_int, *t_pcl_lcl, *t_pcl, *q_pcl_sat, *s_upd, *q_upd, *mflx_net, *detr_up, *mflx_up, *mflx_dn, *q_dnd, *s_dnd, *cape;
+  Real *dsubcld, *z_mid, *z_int, *p_mid, *pseudo_density, *t_mid, *s_mid, *q_mid, *qs, *ql, *s_int, *q_int, *t_pcl_lcl, *t_pcl, *q_pcl_sat, *s_upd, *q_upd, *mflx_net, *detr_up, *mflx_up, *mflx_dn, *q_dnd, *s_dnd, *cape;
 
   // Outputs
   Real *cld_base_mass_flux;
@@ -753,7 +753,7 @@ struct ZmClosureData : public PhysicsTestData {
     },
     {
       {&dsubcld, &t_pcl_lcl, &cape, &cld_base_mass_flux},
-      {&z_mid, &p_mid, &p_del, &t_mid, &s_mid, &q_mid, &qs, &ql, &s_int, &q_int, &t_pcl, &q_pcl_sat, &s_upd, &q_upd, &mflx_net, &detr_up, &mflx_up, &mflx_dn, &q_dnd, &s_dnd},
+      {&z_mid, &p_mid, &pseudo_density, &t_mid, &s_mid, &q_mid, &qs, &ql, &s_int, &q_int, &t_pcl, &q_pcl_sat, &s_upd, &q_upd, &mflx_net, &detr_up, &mflx_up, &mflx_dn, &q_dnd, &s_dnd},
       {&z_int}
     },
     {
@@ -771,7 +771,7 @@ struct ZmClosureData : public PhysicsTestData {
       {z_mid,      {0.0,    10000.0}},  // altitude [m]
       {z_int,      {0.0,    11000.0}},  // interface altitude [m]
       {p_mid,      {600.0,  1000.0}},   // pressure [mb]
-      {p_del,      {10.0,   100.0}},    // pressure thickness [mb]
+      {pseudo_density,      {10.0,   100.0}},    // layer mass [mb]
       {t_mid,      {200.0,  300.0}},    // temperature [K]
       {s_mid,      {200.0,  400.0}},    // dry static energy normalized [K]
       {s_int,      {200.0,  400.0}},
@@ -815,7 +815,7 @@ struct ZmCalcOutputTendData : public PhysicsTestData {
   // Inputs
   Int pcols, ncol, pver, pverp, msg;
   Int *cldtop_klev, *mx;
-  Real *dsubcld, *p_del, *s_int, *q_int, *s_upd, *q_upd, *mflx_up, *detr_up, *mflx_dn, *s_dnd, *q_dnd, *ql, *evp, *cu;
+  Real *dsubcld, *pseudo_density, *s_int, *q_int, *s_upd, *q_upd, *mflx_up, *detr_up, *mflx_dn, *s_dnd, *q_dnd, *ql, *evp, *cu;
 
   // Outputs
   Real *dsdt, *dqdt, *dl;
@@ -828,7 +828,7 @@ struct ZmCalcOutputTendData : public PhysicsTestData {
     },
     {
       {&dsubcld},
-      {&p_del, &s_int, &q_int, &s_upd, &q_upd, &mflx_up, &detr_up, &mflx_dn, &s_dnd, &q_dnd, &ql, &evp, &cu, &dsdt, &dqdt, &dl}
+      {&pseudo_density, &s_int, &q_int, &s_upd, &q_upd, &mflx_up, &detr_up, &mflx_dn, &s_dnd, &q_dnd, &ql, &evp, &cu, &dsdt, &dqdt, &dl}
     },
     {
       {&cldtop_klev, &mx}
@@ -842,7 +842,7 @@ struct ZmCalcOutputTendData : public PhysicsTestData {
   void randomize(Engine& engine)
   {
     PhysicsTestData::randomize(engine, {
-      {p_del,   {10.0,  100.0}},   // pressure thickness [mb]
+      {pseudo_density,   {10.0,  100.0}},   // layer mass [mb]
       {s_int,   {200.0, 400.0}},   // dry static energy normalized [K]
       {s_upd,   {200.0, 400.0}},
       {s_dnd,   {200.0, 400.0}},

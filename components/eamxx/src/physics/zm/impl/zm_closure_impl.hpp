@@ -30,7 +30,7 @@ void Functions<S,D>::zm_closure(
   const uview_1d<const Real>& z_mid, // altitude (m)
   const uview_1d<const Real>& z_int, // height of interface levels
   const uview_1d<const Real>& p_mid, // ambient pressure (mb)
-  const uview_1d<const Real>& p_del, // pressure thickness of layers
+  const uview_1d<const Real>& pseudo_density, // layer mass
   const uview_1d<const Real>& t_mid, // ambient temperature
   const uview_1d<const Real>& s_mid, // ambient dry static energy (normalized)
   const uview_1d<const Real>& q_mid, // ambient specific humidity
@@ -112,22 +112,22 @@ void Functions<S,D>::zm_closure(
   Kokkos::parallel_for(Kokkos::TeamVectorRange(team, msg, pver-1), [&](const Int& k) {
     // cloud top
     if (k == cldtop_klev) {
-      dtmdt(k) = (1/p_del(k))
+      dtmdt(k) = (1/pseudo_density(k))
                  * (mflx_up(k+1)*(s_upd(k+1) - s_int(k+1) - latvap/cpair*ql(k+1))
                     + mflx_dn(k+1)*(s_dnd(k+1) - s_int(k+1)));
-      dqmdt(k) = (1/p_del(k))
+      dqmdt(k) = (1/pseudo_density(k))
                  * (mflx_up(k+1)*(q_upd(k+1) - q_int(k+1) + ql(k+1))
                     + mflx_dn(k+1)*(q_dnd(k+1) - q_int(k+1)));
     }
     // below cloud top
     if (k > cldtop_klev && k < mx) {
       dtmdt(k) = (mflx_net(k  )*(s_int(k  ) - s_mid(k))
-                  + mflx_net(k+1)*(s_mid(k  ) - s_int(k+1))) / p_del(k)
+                  + mflx_net(k+1)*(s_mid(k  ) - s_int(k+1))) / pseudo_density(k)
                  - latvap/cpair * detr_up(k)*(ZMC::beta*ql(k) + (1-ZMC::beta)*ql(k+1));
       dqmdt(k) = (mflx_up(k+1)*(q_upd(k+1) - q_int(k+1) + cpair/latvap*(s_upd(k+1) - s_mid(k)))
                   - mflx_up(k  )*(q_upd(k  ) - q_int(k  ) + cpair/latvap*(s_upd(k  ) - s_mid(k)))
                   + mflx_dn(k+1)*(q_dnd(k+1) - q_int(k+1) + cpair/latvap*(s_dnd(k+1) - s_mid(k)))
-                  - mflx_dn(k  )*(q_dnd(k  ) - q_int(k  ) + cpair/latvap*(s_dnd(k  ) - s_mid(k)))) / p_del(k)
+                  - mflx_dn(k  )*(q_dnd(k  ) - q_int(k  ) + cpair/latvap*(s_dnd(k  ) - s_mid(k)))) / pseudo_density(k)
                  + detr_up(k)*(ZMC::beta*ql(k) + (1-ZMC::beta)*ql(k+1));
     }
   });

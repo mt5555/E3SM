@@ -22,7 +22,7 @@ void Functions<S,D>::zm_conv_evap(
   const Real& time_step, // model time step                         [s]
   const Real& evap_efficiency, // rain evaporation efficiency
   const uview_1d<const Real>& p_mid, // midpoint pressure                       [Pa]
-  const uview_1d<const Real>& p_del, // layer thickness                         [Pa]
+  const uview_1d<const Real>& pseudo_density, // layer mass                         [Pa]
   const uview_1d<const Real>& t_mid, // temperature                             [K]
   const uview_1d<const Real>& q_mid, // water vapor                             [kg/kg]
   const uview_1d<const Real>& prdprec, // precipitation production                [kg/kg/s]
@@ -100,17 +100,17 @@ void Functions<S,D>::zm_conv_evap(
       if (runtime_opt.old_snow) {
         if (t_mid(k) > PC::Tmelt.value) {
           flxsntm = 0;
-          snowmlt = flxsnow(k) * PC::gravit.value / p_del(k);
+          snowmlt = flxsnow(k) * PC::gravit.value / pseudo_density(k);
         } else {
           flxsntm = flxsnow(k);
           snowmlt = 0;
         }
       } else {
         if (t_mid(k) > PC::Tmelt.value) {
-          Real dum = -PC::LatIce.value / PC::Cpair.value * flxsnow(k) * PC::gravit.value / p_del(k) * time_step;
+          Real dum = -PC::LatIce.value / PC::Cpair.value * flxsnow(k) * PC::gravit.value / pseudo_density(k) * time_step;
           if (t_mid(k) + dum <= PC::Tmelt.value) {
             dum = (t_mid(k) - PC::Tmelt.value) * PC::Cpair.value / PC::LatIce.value / time_step;
-            dum = dum / (flxsnow(k) * PC::gravit.value / p_del(k));
+            dum = dum / (flxsnow(k) * PC::gravit.value / pseudo_density(k));
             dum = Kokkos::max(Real(0), dum);
             dum = Kokkos::min(Real(1), dum);
           } else {
@@ -118,7 +118,7 @@ void Functions<S,D>::zm_conv_evap(
           }
           dum = dum * ZMC::omsm;
           flxsntm = flxsnow(k) * (1 - dum);
-          snowmlt = dum * flxsnow(k) * PC::gravit.value / p_del(k);
+          snowmlt = dum * flxsnow(k) * PC::gravit.value / pseudo_density(k);
         } else {
           flxsntm = flxsnow(k);
           snowmlt = 0;
@@ -135,10 +135,10 @@ void Functions<S,D>::zm_conv_evap(
       evplimit = Kokkos::max(Real(0), (qs_k - q_mid(k)) / time_step);
 
       // Don't evaporate more than is falling into the layer from above.
-      evplimit = Kokkos::min(evplimit, flxprec(k) * PC::gravit.value / p_del(k));
+      evplimit = Kokkos::min(evplimit, flxprec(k) * PC::gravit.value / pseudo_density(k));
 
       // Total evaporation cannot exceed input precipitation
-      evplimit = Kokkos::min(evplimit, (prec - evpvint) * PC::gravit.value / p_del(k));
+      evplimit = Kokkos::min(evplimit, (prec - evpvint) * PC::gravit.value / pseudo_density(k));
 
       evpprec = Kokkos::min(evplimit, evpprec);
 
@@ -158,7 +158,7 @@ void Functions<S,D>::zm_conv_evap(
       }
 
       // vertically integrated evaporation
-      evpvint = evpvint + evpprec * p_del(k) / PC::gravit.value;
+      evpvint = evpvint + evpprec * pseudo_density(k) / PC::gravit.value;
 
       // net precip production
       ntprprd(k) = prdprec(k) - evpprec;
@@ -181,14 +181,14 @@ void Functions<S,D>::zm_conv_evap(
         tend_s_snwprd  (k) = prdprec(k) * work2 * PC::LatIce.value;
         tend_s_snwevmlt(k) = -(evpsnow + snowmlt) * PC::LatIce.value;
       } else {
-        ntsnprd(k) = prdsnow_k - Kokkos::min(flxsnow(k) * PC::gravit.value / p_del(k), evpsnow + snowmlt);
+        ntsnprd(k) = prdsnow_k - Kokkos::min(flxsnow(k) * PC::gravit.value / pseudo_density(k), evpsnow + snowmlt);
         tend_s_snwprd  (k) = prdsnow_k * PC::LatIce.value;
-        tend_s_snwevmlt(k) = -Kokkos::min(flxsnow(k) * PC::gravit.value / p_del(k), evpsnow + snowmlt) * PC::LatIce.value;
+        tend_s_snwevmlt(k) = -Kokkos::min(flxsnow(k) * PC::gravit.value / pseudo_density(k), evpsnow + snowmlt) * PC::LatIce.value;
       }
 
       // precipitation fluxes
-      flxprec(k+1) = flxprec(k) + ntprprd(k) * p_del(k) / PC::gravit.value;
-      flxsnow(k+1) = flxsnow(k) + ntsnprd(k) * p_del(k) / PC::gravit.value;
+      flxprec(k+1) = flxprec(k) + ntprprd(k) * pseudo_density(k) / PC::gravit.value;
+      flxsnow(k+1) = flxsnow(k) + ntsnprd(k) * pseudo_density(k) / PC::gravit.value;
 
       flxprec(k+1) = Kokkos::max(flxprec(k+1), Real(0));
       flxsnow(k+1) = Kokkos::max(flxsnow(k+1), Real(0));
@@ -209,9 +209,9 @@ void Functions<S,D>::zm_conv_evap(
         Real dum = (flxsnow(pver) - flxprec(pver)) * PC::gravit.value;
         for (int k = pver - 1; k >= 0; --k) {
           if (ntsnprd(k) > ntprprd(k) && dum > 0) {
-            ntsnprd(k) = ntsnprd(k) - dum / p_del(k);
-            tend_s_snwevmlt(k) = tend_s_snwevmlt(k) - dum / p_del(k) * PC::LatIce.value;
-            tend_s(k) = tend_s(k) - dum / p_del(k) * PC::LatIce.value;
+            ntsnprd(k) = ntsnprd(k) - dum / pseudo_density(k);
+            tend_s_snwevmlt(k) = tend_s_snwevmlt(k) - dum / pseudo_density(k) * PC::LatIce.value;
+            tend_s(k) = tend_s(k) - dum / pseudo_density(k) * PC::LatIce.value;
             dum = 0;
           }
         }

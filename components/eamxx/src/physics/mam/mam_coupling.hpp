@@ -215,7 +215,7 @@ const char *cld_aero_mmr_field_name(const int mode, const int species) {
 // This type stores multi-column views related specifically to the wet
 // atmospheric state used by EAMxx.
 struct WetAtmosphere {
-  const_view_2d p_del;  // total hydrostatic pressure thickness [Pa]
+  const_view_2d pseudo_density;  // total layer mass [Pa]
   const_view_2d
       qv;  // wet water vapor specific humidity [kg vapor / kg moist air]
   const_view_2d qc;  // wet cloud liquid water mass mixing ratio [kg cloud
@@ -244,8 +244,7 @@ struct DryAtmosphere {
   view_2d qi;  // dry cloud ice water mass mixing ratio [kg cloud ice water / kg
                // dry air]
   view_2d ni;  // dry cloud ice water number mixing ratio [# / kg dry air]
-  const_view_2d
-      p_del;  // hydrostatic "pressure thickness" at grid interfaces [Pa]
+  const_view_2d pseudo_density;  // total layer mass [Pa]
   const_view_2d p_int;    // total pressure at grid interfaces [Pa]
   const_view_2d cldfrac;  // cloud fraction [-]
   view_2d w_updraft;      // updraft velocity [m/s]
@@ -253,8 +252,9 @@ struct DryAtmosphere {
   const_view_1d phis;     // surface geopotential [m2/s2]
   const_view_2d omega;    // vertical pressure velocity [Pa/s]
   // Dry-air mass fraction q_dry = 1 - qv - q_cond (q_cond = 0 without water
-  // loading), used by the wet<->dry conversions. With water loading, p_del is
-  // the total mass (dry air, vapor and condensates), and dz also uses q_dry.
+  // loading), used by the wet<->dry conversions. With water loading,
+  // pseudo_density is the total mass (dry air, vapor and condensates), and dz
+  // also uses q_dry.
   bool water_loading = false;
   const_view_2d q_dry;  // dry-air mass fraction [kg dry air / kg moist air]
 };
@@ -481,8 +481,8 @@ mam4::Atmosphere atmosphere_for_column(const WetAtmosphere &wet_atm,
                          "ni not defined for dry atmosphere state!");
   EKAT_KERNEL_ASSERT_MSG(wet_atm.z_mid.data() != nullptr,
                          "z_mid not defined for wet atmosphere state!");
-  EKAT_KERNEL_ASSERT_MSG(dry_atm.p_del.data() != nullptr,
-                         "p_del not defined for dry atmosphere state!");
+  EKAT_KERNEL_ASSERT_MSG(dry_atm.pseudo_density.data() != nullptr,
+                         "pseudo_density not defined for dry atmosphere state!");
   EKAT_KERNEL_ASSERT_MSG(dry_atm.p_int.data() != nullptr,
                          "p_int not defined for dry atmosphere state!");
   EKAT_KERNEL_ASSERT_MSG(dry_atm.cldfrac.data() != nullptr,
@@ -498,7 +498,7 @@ mam4::Atmosphere atmosphere_for_column(const WetAtmosphere &wet_atm,
                           ekat::subview(dry_atm.qi, column_index),
                           ekat::subview(dry_atm.ni, column_index),
                           ekat::subview(wet_atm.z_mid, column_index),
-                          ekat::subview(dry_atm.p_del, column_index),
+                          ekat::subview(dry_atm.pseudo_density, column_index),
                           ekat::subview(dry_atm.p_int, column_index),
                           ekat::subview(dry_atm.cldfrac, column_index),
                           ekat::subview(dry_atm.w_updraft, column_index),
@@ -623,7 +623,7 @@ void compute_vertical_layer_heights(const Team &team,
   const auto qv             = ekat::subview(wet_atm.qv, column_index);
   const auto p_mid          = ekat::subview(dry_atm.p_mid, column_index);
   const auto T_mid          = ekat::subview(dry_atm.T_mid, column_index);
-  const auto pseudo_density = ekat::subview(wet_atm.p_del, column_index);
+  const auto pseudo_density = ekat::subview(wet_atm.pseudo_density, column_index);
 
   // With water loading, R* uses the dry-air mass fraction q_dry (not used
   // otherwise). qv and q_dry are both per unit total mass.
@@ -655,7 +655,7 @@ void compute_updraft_velocities(const Team &team, const WetAtmosphere &wet_atm,
   int i              = column_index;
   Kokkos::parallel_for(Kokkos::TeamVectorRange(team, nlev), [&](const int k) {
     const auto rho =
-        PF::calculate_density(wet_atm.p_del(i, k), wet_atm.dz(i, k));
+        PF::calculate_density(wet_atm.pseudo_density(i, k), wet_atm.dz(i, k));
     dry_atm.w_updraft(i, k) =
         PF::calculate_vertical_velocity(dry_atm.omega(i, k), rho);
   });

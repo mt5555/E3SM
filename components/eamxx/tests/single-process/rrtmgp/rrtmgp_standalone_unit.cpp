@@ -123,7 +123,7 @@ TEST_CASE("rrtmgp_scream_standalone_k", "") {
   // Create kokkos arrays to store the input data
   auto p_lay = real2dk("p_lay", ncol, nlay);
   auto t_lay = real2dk("t_lay", ncol, nlay);
-  auto p_del = real2dk("p_del", ncol, nlay);
+  auto pseudo_density = real2dk("pseudo_density", ncol, nlay);
   auto p_lev = real2dk("p_lev", ncol, nlay+1);
   auto t_lev = real2dk("t_lev", ncol, nlay+1);
   auto sfc_alb_dir_vis = real1dk("sfc_alb_dir_vis", ncol);
@@ -200,7 +200,7 @@ TEST_CASE("rrtmgp_scream_standalone_k", "") {
 
   // Need to calculate a dummy pseudo_density for our test problem
   Kokkos::parallel_for(MDRP::template get<2>({nlay,ncol}), KOKKOS_LAMBDA(int ilay, int icol) {
-    p_del(icol,ilay) = ekat::abs(p_lev(icol,ilay+1) - p_lev(icol,ilay));
+    pseudo_density(icol,ilay) = ekat::abs(p_lev(icol,ilay+1) - p_lev(icol,ilay));
   });
 
   // We do not want to pass lwp and iwp through the FM, so back out qc and qi for this test
@@ -209,8 +209,8 @@ TEST_CASE("rrtmgp_scream_standalone_k", "") {
   auto nc = real2dk("nc", ncol, nlay);
   auto qi = real2dk("qi", ncol, nlay);
   Kokkos::parallel_for(MDRP::template get<2>({nlay,ncol}), KOKKOS_LAMBDA(int ilay, int icol) {
-    qc(icol,ilay) = 1e-3 * lwp(icol,ilay) * cld(icol,ilay) * PC::gravit.value / p_del(icol,ilay);
-    qi(icol,ilay) = 1e-3 * iwp(icol,ilay) * cld(icol,ilay) * PC::gravit.value / p_del(icol,ilay);
+    qc(icol,ilay) = 1e-3 * lwp(icol,ilay) * cld(icol,ilay) * PC::gravit.value / pseudo_density(icol,ilay);
+    qi(icol,ilay) = 1e-3 * iwp(icol,ilay) * cld(icol,ilay) * PC::gravit.value / pseudo_density(icol,ilay);
   });
 
   // Copy gases from gas_concs to gas_vmr array
@@ -274,7 +274,7 @@ TEST_CASE("rrtmgp_scream_standalone_k", "") {
       Kokkos::parallel_for(Kokkos::TeamVectorRange(team, nlay), [&] (const int& k) {
         d_pmid(i,k) = p_lay(i,k);
         d_tmid(i,k) = t_lay(i,k);
-        d_pseudo_density(i,k) = p_del(i,k);
+        d_pseudo_density(i,k) = pseudo_density(i,k);
         d_qc(i,k)   = qc(i,k);
         d_nc(i,k)   = nc(i,k);
         d_qi(i,k)   = qi(i,k);

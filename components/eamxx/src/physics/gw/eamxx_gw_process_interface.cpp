@@ -157,7 +157,7 @@ void GWDrag::run_impl (const double dt) {
   const auto& phis        = get_field_in("phis")          .get_view<const Real*>();
   const auto& p_mid       = get_field_in("p_mid")         .get_view<const Real**>();
   const auto& p_int       = get_field_in("p_int")         .get_view<const Real**>();
-  const auto& p_del       = get_field_in("pseudo_density").get_view<const Real**>();
+  const auto& pseudo_density       = get_field_in("pseudo_density").get_view<const Real**>();
   const auto& landfrac    = get_field_in("landfrac")      .get_view<const Real*>();
   const auto& sgh         = get_field_in("sgh")           .get_view<const Real*>();
   GWF::view_2d<const Real> deep_conv_t_tend;
@@ -200,10 +200,10 @@ void GWDrag::run_impl (const double dt) {
   const auto loc_phis      = phis;
   const auto loc_p_mid     = p_mid;
   const auto loc_p_int     = p_int;
-  const auto loc_p_del     = p_del;
+  const auto loc_pseudo_density     = pseudo_density;
   // Condensate water loading: R* uses the dry-air mass fraction q_dry (not used if disabled)
   const bool water_loading = m_params.get<bool>("water_loading", false);
-  auto loc_q_dry = loc_p_del;
+  auto loc_q_dry = loc_pseudo_density;
   if (water_loading) {
     compute_q_dry(m_q_dry, m_params.get<std::vector<std::string>>("water_loading_condensates"),
                   [&](const std::string& n) { return get_field_in(n); });
@@ -236,7 +236,7 @@ void GWDrag::run_impl (const double dt) {
   auto loc_z_mid       = m_buffer.z_mid;
   auto loc_z_del       = m_buffer.z_del;
   auto loc_z_int       = m_buffer.z_int;
-  auto loc_p_del_rcp   = m_buffer.p_del_rcp;
+  auto loc_pseudo_density_rcp   = m_buffer.pseudo_density_rcp;
   auto loc_p_int_log   = m_buffer.p_int_log;
   auto loc_T_int       = m_buffer.T_int;
   auto loc_N_mid       = m_buffer.N_mid;
@@ -280,7 +280,7 @@ void GWDrag::run_impl (const double dt) {
   Kokkos::parallel_for(scan_policy, KOKKOS_LAMBDA (const KT::MemberType& team) {
     const int i = team.league_rank();
     const auto p_mid_i = ekat::subview(loc_p_mid, i);
-    const auto p_del_i = ekat::subview(loc_p_del, i);
+    const auto pseudo_density_i = ekat::subview(loc_pseudo_density, i);
     const auto T_mid_i = ekat::subview(loc_T_mid, i);
     const auto qv_i    = ekat::subview(loc_qv,    i);
     auto z_mid_i = ekat::subview(loc_z_mid, i);
@@ -288,7 +288,7 @@ void GWDrag::run_impl (const double dt) {
     auto z_int_i = ekat::subview(loc_z_int, i);
     auto z_surf = 0.0; // z_mid & z_int are altitude above the surface
     const auto q_dry_i = ekat::subview(loc_q_dry, i);
-    PF::calculate_dz(team, p_del_i, p_mid_i, T_mid_i, q_dry_i, qv_i, water_loading, z_del_i);
+    PF::calculate_dz(team, pseudo_density_i, p_mid_i, T_mid_i, q_dry_i, qv_i, water_loading, z_del_i);
     team.team_barrier();
     PF::calculate_z_int(team, nlev_mid, z_del_i, z_surf, z_int_i);
     team.team_barrier();
@@ -300,11 +300,11 @@ void GWDrag::run_impl (const double dt) {
   Kokkos::parallel_for(team_policy, KOKKOS_LAMBDA(const KT::MemberType& team) {
     const Int i = team.league_rank();
     const auto T_mid_i = ekat::subview(loc_T_mid, i);
-    const auto p_del_i = ekat::subview(loc_p_del, i);
+    const auto pseudo_density_i = ekat::subview(loc_pseudo_density, i);
     const auto p_int_i = ekat::subview(loc_p_int, i);
     Kokkos::parallel_for(Kokkos::TeamVectorRange(team, nlev_mid), [&] (const int k) {
       loc_dse(i,k) = PF::calculate_dse(T_mid_i(k),loc_z_mid(i,k),loc_phis(i));
-      loc_p_del_rcp(i,k) = 1.0/p_del_i(k);
+      loc_pseudo_density_rcp(i,k) = 1.0/pseudo_density_i(k);
     });
     Kokkos::parallel_for(Kokkos::TeamVectorRange(team, nlev_int), [&] (const int k) {
       loc_p_int_log(i,k) = Kokkos::log(p_int_i(k));
@@ -397,8 +397,8 @@ void GWDrag::run_impl (const double dt) {
     const auto T_int_i      = ekat::subview(loc_T_int, i);
     const auto p_mid_i      = ekat::subview(loc_p_mid, i);
     const auto p_int_i      = ekat::subview(loc_p_int, i);
-    const auto p_del_i      = ekat::subview(loc_p_del, i);
-    const auto p_del_rcp_i  = ekat::subview(loc_p_del_rcp, i);
+    const auto pseudo_density_i      = ekat::subview(loc_pseudo_density, i);
+    const auto pseudo_density_rcp_i  = ekat::subview(loc_pseudo_density_rcp, i);
     const auto p_int_log_i  = ekat::subview(loc_p_int_log, i);
     const auto z_mid_i      = ekat::subview(loc_z_mid, i);
     const auto N_mid_i      = ekat::subview(loc_N_mid, i);
@@ -456,7 +456,7 @@ void GWDrag::run_impl (const double dt) {
                         nlev_mid, common_init.pgwv, src_lev, tnd_lev, tnd_lev,
                         common_init.do_taper, dt, lat_i,
                         T_mid_i, T_int_i, p_mid_i, p_int_i,
-                        p_del_i, p_del_rcp_i, p_int_log_i, rho_int_i,
+                        pseudo_density_i, pseudo_density_rcp_i, p_int_log_i, rho_int_i,
                         N_mid_i, N_int_i, ubm_i, ubi_i, xv, yv,
                         convect_init.gw_convect_eff,
                         c_i, kvtt_i, q_2d, dse_i, tau_i,
@@ -478,7 +478,7 @@ void GWDrag::run_impl (const double dt) {
 
       // Momentum & energy conservation for convective tendencies
       GWF::momentum_energy_conservation(team, nlev_mid, tnd_lev, dt,
-                                        taucd_i, p_int_i, p_del_i, uwind_i, vwind_i,
+                                        taucd_i, p_int_i, pseudo_density_i, uwind_i, vwind_i,
                                         gw_tend_u_i, gw_tend_v_i, gw_tend_t_i,
                                         utgw_i, vtgw_i, ttgw_i );
 
@@ -503,7 +503,7 @@ void GWDrag::run_impl (const double dt) {
                         nlev_mid, common_init.pgwv, src_lev, tnd_lev, tnd_lev,
                         common_init.do_taper, dt, lat_i,
                         T_mid_i, T_int_i, p_mid_i, p_int_i,
-                        p_del_i, p_del_rcp_i, p_int_log_i, rho_int_i,
+                        pseudo_density_i, pseudo_density_rcp_i, p_int_log_i, rho_int_i,
                         N_mid_i, N_int_i, ubm_i, ubi_i, xv, yv,
                         front_init.gw_frontal_eff,
                         c_i, kvtt_i, q_2d, dse_i, tau_i,
@@ -525,7 +525,7 @@ void GWDrag::run_impl (const double dt) {
 
       // Momentum & energy conservation for frontal tendencies
       GWF::momentum_energy_conservation(team, nlev_mid, tnd_lev, dt,
-                                        taucd_i, p_int_i, p_del_i, uwind_i, vwind_i,
+                                        taucd_i, p_int_i, pseudo_density_i, uwind_i, vwind_i,
                                         gw_tend_u_i, gw_tend_v_i, gw_tend_t_i,
                                         utgw_i, vtgw_i, ttgw_i );
 
@@ -545,7 +545,7 @@ void GWDrag::run_impl (const double dt) {
       // Determine the orographic wave source
       GWF::gw_oro_src(team, common_init, nlev_mid, oro_pgwv,
                       uwind_i, vwind_i, T_mid_i, sgh(i),
-                      p_mid_i, p_int_i, p_del_i, z_mid_i, N_mid_i,
+                      p_mid_i, p_int_i, pseudo_density_i, z_mid_i, N_mid_i,
                       src_lev, tnd_lev,
                       tau_i, ubm_i, ubi_i, xv, yv, c_i );
 
@@ -554,7 +554,7 @@ void GWDrag::run_impl (const double dt) {
                         nlev_mid, oro_pgwv, src_lev, tnd_lev, tnd_lev,
                         common_init.do_taper, dt, lat_i,
                         T_mid_i, T_int_i, p_mid_i, p_int_i,
-                        p_del_i, p_del_rcp_i, p_int_log_i, rho_int_i,
+                        pseudo_density_i, pseudo_density_rcp_i, p_int_log_i, rho_int_i,
                         N_mid_i, N_int_i, ubm_i, ubi_i, xv, yv,
                         common_init.gw_orographic_eff,
                         c_i, kvtt_i, q_2d, dse_i, tau_i,
@@ -577,7 +577,7 @@ void GWDrag::run_impl (const double dt) {
       // GW energy fixer for orographic waves
       Real dE = 0;
       Kokkos::parallel_reduce(Kokkos::TeamVectorRange(team, 0, nlev_mid), [&] (const int k, Real& lsum) {
-        lsum -= p_del_i(k) * ( gw_tend_u_i(k) * (uwind_i(k) + gw_tend_u_i(k) * GWF::GWC::half * dt)
+        lsum -= pseudo_density_i(k) * ( gw_tend_u_i(k) * (uwind_i(k) + gw_tend_u_i(k) * GWF::GWC::half * dt)
                               +gw_tend_v_i(k) * (vwind_i(k) + gw_tend_v_i(k) * GWF::GWC::half * dt)
                               +gw_tend_t_i(k));
       }, Kokkos::Sum<Real>(dE));
@@ -703,7 +703,7 @@ void GWDrag::init_buffers(const ATMBufferManager &buffer_manager)
     &m_buffer.gw_tend_t,
     &m_buffer.dttdf,
     &m_buffer.dttke,
-    &m_buffer.p_del_rcp
+    &m_buffer.pseudo_density_rcp
   };
   for (int i=0; i<Buffer::num_2d_mid_views; ++i) {
     *buffer_2d_mid_view_ptrs[i] = uview_2d(mem, m_ncol, nlev_mid);

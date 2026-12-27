@@ -329,7 +329,7 @@ void MAMGenericInterface::populate_interstitial_wet_aero(
 
 void MAMGenericInterface::populate_wet_atm(
     mam_coupling::WetAtmosphere &wet_atm, mam_coupling::Buffer &buffer) {
-  wet_atm.p_del = get_field_in("pseudo_density").get_view<const Real **>();
+  wet_atm.pseudo_density = get_field_in("pseudo_density").get_view<const Real **>();
   wet_atm.qv = get_field_in("qv").get_view<const Real **>();
   wet_atm.qc = get_field_in("qc").get_view<const Real **>();
   wet_atm.nc = get_field_in("nc").get_view<const Real **>();
@@ -352,7 +352,7 @@ void MAMGenericInterface::populate_dry_atm(mam_coupling::DryAtmosphere &dry_atm,
   dry_atm.T_mid  = get_field_in("T_mid").get_view<const Real **>();
   dry_atm.p_mid  = get_field_in("p_mid").get_view<const Real **>();
   dry_atm.p_int  = get_field_in("p_int").get_view<const Real **>();
-  dry_atm.p_del  = get_field_in("pseudo_density").get_view<const Real **>();
+  dry_atm.pseudo_density  = get_field_in("pseudo_density").get_view<const Real **>();
   dry_atm.omega  = get_field_in("omega").get_view<const Real **>();
 
   // Dry-air mass fraction q_dry = 1 - qv - q_cond, for the wet<->dry

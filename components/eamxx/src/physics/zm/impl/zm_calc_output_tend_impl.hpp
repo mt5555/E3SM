@@ -24,7 +24,7 @@ void Functions<S,D>::zm_calc_output_tend(
   const Int& ktm, // min cldtop_klev over all columns
   const Int& kbm, // min mx over all columns
   const Real& dsubcld, // sub-cloud layer thickness
-  const uview_1d<const Real>& p_del, // pressure thickness
+  const uview_1d<const Real>& pseudo_density, // layer mass
   const uview_1d<const Real>& s_int, // ambient interface dry energy
   const uview_1d<const Real>& q_int, // ambient interface specific humidity
   const uview_1d<const Real>& s_upd, // updraft dry energy
@@ -60,12 +60,12 @@ void Functions<S,D>::zm_calc_output_tend(
     dsdt(k) = -PC::LatVap.value/PC::Cpair.value*emc +
               ( +mflx_up(k+1)*(s_upd(k+1)-s_int(k+1)) - mflx_up(k)*(s_upd(k)-s_int(k))
                 +mflx_dn(k+1)*(s_dnd(k+1)-s_int(k+1)) - mflx_dn(k)*(s_dnd(k)-s_int(k))
-              )/p_del(k);
+              )/pseudo_density(k);
 
     dqdt(k) = emc +
               ( +mflx_up(k+1)*(q_upd(k+1)-q_int(k+1)) - mflx_up(k)*(q_upd(k)-q_int(k))
                 +mflx_dn(k+1)*(q_dnd(k+1)-q_int(k+1)) - mflx_dn(k)*(q_dnd(k)-q_int(k))
-              )/p_del(k);
+              )/pseudo_density(k);
 
     dl(k) = detr_up(k)*ql(k+1);
   });
