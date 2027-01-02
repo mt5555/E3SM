@@ -758,9 +758,16 @@ contains
       ! create physics grid object
       call cam_grid_register(trim(gridname), physgrid_d, lat_coord, lon_coord, &
                              grid_map_p, block_indexed=.false., unstruct=.true.)
-      call cam_grid_attribute_register(trim(gridname), trim(areaname),         &
-                                       'physics grid areas', trim(ncolname),   &
-                                       physgrid_area, map=physgrid_map)
+      if (.not.single_column .or. scm_multcols) then
+        call cam_grid_attribute_register(trim(gridname), trim(areaname),       &
+                                         'physics grid areas', trim(ncolname), &
+                                         physgrid_area, map=physgrid_map)
+      else
+        ! If single column model, history files have only 1 column (as for GLL above)
+        call cam_grid_attribute_register(trim(gridname), trim(areaname),       &
+                                         'physics grid areas', trim(ncolname), &
+                                         physgrid_area(1:1))
+      end if
       call cam_grid_attribute_register(trim(gridname), 'fv_nphys', '', fv_nphys)
       call cam_grid_attribute_register(trim(gridname), 'ne',       '', ne)
 
